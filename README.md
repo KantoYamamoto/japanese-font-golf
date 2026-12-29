@@ -22,6 +22,7 @@
 
 | 作品 | 書体見本 | WOFF2 | 単字認識の正答率（参考） |
 | --- | --- | ---: | ---: |
+| [`Komorebi12`](entries/freestyle/Komorebi12.woff2) | [![朝6時、芝に光る露。](specimens/freestyle/Komorebi12.svg)](https://kantoyamamoto.github.io/japanese-font-golf/) | 45,572 B | 40.34%（2,813 / 6,974字） |
 | [`Tsumetsume12`](entries/freestyle/Tsumetsume12.woff2) | [![朝6時、芝に光る露。](specimens/freestyle/Tsumetsume12.svg)](https://kantoyamamoto.github.io/japanese-font-golf/) | 105,536 B | 85.25%（5,945 / 6,974字） |
 
 <!-- scores:end -->
