@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # NumPy 2.5+ requires Python 3.12+. Keep security alerts enabled.
+    ignore:
+      - dependency-name: numpy
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -12,3 +16,7 @@ updates:
     directory: /.github/ci
     schedule:
       interval: weekly
+    # The Linux wheel hashes target CPython 3.11. Refresh the base image within this series.
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
