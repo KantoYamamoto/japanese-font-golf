@@ -51,7 +51,8 @@ def table(rows, links=False):
             return f"[{label}](entries/{category}/{quote(name)})"
         return label
 
-    lines = ["### 可逆圧縮部門", "", "| 順位 | 作品 | WOFF2 | 12pxでの照合 |",
+    lines = ["### 可逆圧縮部門", "", "東雲の12ドット版と字形・送り幅が一致した作品を、ファイルサイズの小さい順に掲載します。", "",
+             "| 順位 | 作品 | WOFF2 | 12pxでの照合 |",
              "| ---: | --- | ---: | --- |"]
     previous = None
     ranked = sorted((r for r in rows if r[0] == "lossless"), key=lambda r: (r[2], r[1]))
@@ -61,16 +62,16 @@ def table(rows, links=False):
             previous = size
         lines.append(f"| {rank} | {title(category, name)} | {size:,} B | 6,974字一致 |")
     if not ranked:
-        lines.append("| — | 参加者募集中！ | — | — |")
+        lines.append("| — | 未登録 | — | — |")
 
-    lines.extend(["", "### 自由設計部門", "", "まだ採点なし。ファイル名順に参考値を掲載中。", "",
-                  "| 作品 | WOFF2 | 変更した文字 | 変更したドット | 漢字の字形重複 |",
+    lines.extend(["", "### 自由設計部門", "", "採点方法は未定です。参考値を作品名順に表示します。", "",
+                  "| 作品 | WOFF2 | 変更字数 | 変更ドット数 | 同形の漢字 |",
                   "| --- | ---: | ---: | ---: | ---: |"])
     freestyle = sorted(r for r in rows if r[0] == "freestyle")
     for category, name, size, (changed, pixels, duplicates) in freestyle:
         lines.append(f"| {title(category, name)} | {size:,} B | {changed:,}字 | {pixels:,} | {duplicates:,}組 |")
     if not freestyle:
-        lines.append("| 参加者募集中！ | — | — | — | — |")
+        lines.append("| 未登録 | — | — | — | — |")
     return "\n".join(lines)
 
 
