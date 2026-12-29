@@ -1,0 +1,55 @@
+"""Regression tests for the two independent leaderboard metrics."""
+from unittest import TestCase, main
+from unittest.mock import patch
+
+from check import ROOT, check, compression, read_reference
+from recognize import count_correct, load_model, predict
+from score import standings, table
+
+
+class MetricsTest(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.reference = read_reference(ROOT / "reference/shinonome12.txt")
+
+    def test_uncompressed_baseline(self):
+        self.assertEqual(compression(124677, self.reference), "100.00%（0.00%減）")
+        self.assertEqual(compression(107136, self.reference), "85.93%（14.07%減）")
+        self.assertIn("増", compression(140000, self.reference))
+
+    def test_lossless_still_rejects_one_pixel(self):
+        path = ROOT / "entries/lossless/Sonomama12.woff2"
+        modified = self.reference.copy()
+        modified[ord("木")] ^= 1
+        with patch("check.rasterize", return_value=modified), patch("builtins.print"):
+            with self.assertRaisesRegex(ValueError, "U\\+6728"):
+                check("lossless", path, self.reference)
+
+    def test_no_recognition_threshold_or_label_leak(self):
+        codes, _, _ = load_model()
+        self.assertEqual(set(codes), set(self.reference))
+        empty = dict.fromkeys(self.reference, 0)
+        self.assertEqual(count_correct(empty), 2)
+        path = ROOT / "entries/freestyle/Tsumetsume12.woff2"
+        with patch("check.rasterize", return_value=empty), patch("builtins.print"):
+            _, metric = check("freestyle", path, self.reference)
+        self.assertIn("2 / 6,974", metric)
+        self.assertEqual(predict([0], 6)[0], 0x20)
+        self.assertEqual(predict([0], 12)[0], 0x3000)
+        pixels = self.reference[ord("月")]
+        predicted = predict([pixels, pixels], 12)
+        self.assertEqual(predicted[0], predicted[1])
+        self.assertLessEqual(count_correct({ord("月"): pixels, ord("日"): pixels}), 1)
+
+    def test_freestyle_sorted_only_by_name(self):
+        rows = [dict(category="freestyle", file=f"{name}.woff2", size=size,
+                     rank=None, metric=metric)
+                for name, size, metric in [("B", 50, "99%"), ("A", 80, "0%")]]
+        ordered = standings(rows)
+        self.assertEqual([r["file"] for r in ordered], ["A.woff2", "B.woff2"])
+        self.assertTrue(all(r["rank"] is None for r in ordered))
+        self.assertNotIn("| 順位 |", table(ordered).split("### 自由設計部門")[1])
+
+
+if __name__ == "__main__":
+    main()

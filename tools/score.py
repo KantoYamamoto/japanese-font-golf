@@ -50,13 +50,13 @@ def measure(root):
     for category, path in submissions(root):
         print(f"Checking {category}/{path.name}", flush=True)
         try:
-            tiles, stats = check(category, path, reference)
+            tiles, metric = check(category, path, reference)
         except Exception as error:
             # Malformed inputs can fail at different stages of font decoding.
             message = " ".join(str(error).splitlines())[:300]
             raise ValueError(f"{path.name}: {type(error).__name__} {message}") from error
         rows.append(dict(category=category, file=path.name, size=path.stat().st_size,
-                         rank=None, stats=stats, sample=sample_rows(tiles)))
+                         rank=None, metric=metric, sample=sample_rows(tiles)))
     return standings(rows), reference
 
 
@@ -69,11 +69,11 @@ def table(rows, links=False):
     for category in CATEGORIES:
         if category == "lossless":
             lines.extend(["### 可逆圧縮部門", "",
-                          "東雲の12ドット版と字形・送り幅が一致した作品を、ファイルサイズの小さい順に掲載します。", ""])
-            headers = ["順位", "作品", "WOFF2", "12pxでの照合"]
+                          "圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124,677 B）で割った値です。", ""])
+            headers = ["順位", "作品", "WOFF2", "圧縮率"]
         else:
-            lines.extend(["", "### 自由設計部門", "", "採点方法は未定です。参考値を作品名順に表示します。", ""])
-            headers = ["作品", "WOFF2", "変更字数", "変更ドット数", "同形の漢字"]
+            lines.extend(["", "### 自由設計部門", "", "元の書体は自由です。正答率は文脈を考慮しない参考値です。順位は付けず、作品名順に掲載します。", ""])
+            headers = ["作品", "WOFF2", "単字認識の正答率（参考）"]
         if links:
             headers.insert(headers.index("作品") + 1, "書体見本")
         lines.append("| " + " | ".join(headers) + " |")
@@ -89,10 +89,7 @@ def table(rows, links=False):
             cells.append(f"{row['size']:,} B")
             if category == "lossless":
                 cells.insert(0, str(row["rank"]))
-                cells.append("6,974字一致")
-            else:
-                changed, dots, groups = row["stats"]
-                cells.extend([f"{changed:,}字", f"{dots:,}", f"{groups:,}組"])
+            cells.append(row["metric"])
             lines.append("| " + " | ".join(cells) + " |")
         if not entries:
             lines.append("| " + " | ".join("未登録" if h == "作品" else "—" for h in headers) + " |")

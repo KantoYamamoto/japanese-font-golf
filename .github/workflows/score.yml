@@ -36,6 +36,8 @@ jobs:
       - name: フォント計測の準備
         run: |
           python -m pip install --only-binary=:all: -r requirements.txt
+      - name: 計測方法のテスト
+        run: python tools/test_metrics.py
       - id: measure
         name: 6,974字を照合してバイト数を集計
         env:

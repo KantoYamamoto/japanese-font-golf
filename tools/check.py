@@ -1,6 +1,5 @@
 """Check the bundled entries, or try a new WOFF2 against the same reference."""
 import argparse
-from collections import defaultdict
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -72,23 +71,17 @@ def rasterize(path, reference):
     return tiles
 
 
-def report_freestyle(tiles, reference):
-    changes = [(bits ^ reference[c]).bit_count() for c, bits in tiles.items()]
-    changed = len(changes) - changes.count(0)
-    print(f"Freestyle: changed characters = {changed:,}, changed pixels = {sum(changes):,}")
-    groups = defaultdict(list)
-    for code, bits in tiles.items():
-        # JIS X 0208 kanji occupy rows 16–84, offset by 0xA0 in EUC-JP.
-        if 0xB0 <= chr(code).encode("euc_jp")[0] <= 0xF4:
-            groups[bits].append(chr(code))
-    count = sum(map(len, groups.values()))
-    if count != 6355:
-        raise ValueError(f"Expected 6355 JIS kanji, found {count}")
-    duplicates = ["".join(chars) for chars in groups.values() if len(chars) > 1]
-    print(f"JIS kanji: distinct masks = {len(groups):,}, duplicate groups = {len(duplicates)}")
-    if duplicates:
-        print("Examples:", ", ".join(duplicates[:5]))
-    return changed, sum(changes), len(duplicates)
+def compression(size, codes):
+    raw_bytes = sum(width(c) * HEIGHT for c in codes) // 8
+    ratio = size / raw_bytes
+    change = f"{1 - ratio:.2%}減" if ratio <= 1 else f"{ratio - 1:.2%}増"
+    return f"{ratio:.2%}（{change}）"
+
+
+def recognition(tiles):
+    from recognize import count_correct
+    correct = count_correct(tiles)
+    return f"{correct / len(tiles):.2%}（{correct:,} / {len(tiles):,}字）"
 
 
 def check(category, path, reference, *, check_ttf=False):
@@ -102,12 +95,16 @@ def check(category, path, reference, *, check_ttf=False):
                 raise ValueError(f"{path.name}: TTF and WOFF2 differ at U+{code:04X}")
     print(f"{path.name}  {path.stat().st_size:,} B")
     if category == "freestyle":
-        return tiles, report_freestyle(tiles, reference)
+        metric = recognition(tiles)
+        print(f"単字認識の正答率（参考）  {metric}")
+        return tiles, metric
     for code, bits in tiles.items():
         if bits != reference[code]:
             raise ValueError(f"Lossless: bitmap differs at U+{code:04X} {chr(code)}")
     print(f"Lossless: all {len(reference):,} characters match")
-    return tiles, None
+    metric = compression(path.stat().st_size, reference)
+    print(f"圧縮率  {metric}")
+    return tiles, metric
 
 
 def main():

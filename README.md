@@ -10,19 +10,19 @@
 
 ### 可逆圧縮部門
 
-東雲の12ドット版と字形・送り幅が一致した作品を、ファイルサイズの小さい順に掲載します。
+圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124,677 B）で割った値です。
 
-| 順位 | 作品 | 書体見本 | WOFF2 | 12pxでの照合 |
+| 順位 | 作品 | 書体見本 | WOFF2 | 圧縮率 |
 | ---: | --- | --- | ---: | ---: |
-| 1 | [`Sonomama12`](entries/lossless/Sonomama12.woff2) | [![朝6時、芝に光る露。](specimens/lossless/Sonomama12.svg)](https://kantoyamamoto.github.io/japanese-font-golf/) | 107,136 B | 6,974字一致 |
+| 1 | [`Sonomama12`](entries/lossless/Sonomama12.woff2) | [![朝6時、芝に光る露。](specimens/lossless/Sonomama12.svg)](https://kantoyamamoto.github.io/japanese-font-golf/) | 107,136 B | 85.93%（14.07%減） |
 
 ### 自由設計部門
 
-採点方法は未定です。参考値を作品名順に表示します。
+元の書体は自由です。正答率は文脈を考慮しない参考値です。順位は付けず、作品名順に掲載します。
 
-| 作品 | 書体見本 | WOFF2 | 変更字数 | 変更ドット数 | 同形の漢字 |
-| --- | --- | ---: | ---: | ---: | ---: |
-| [`Tsumetsume12`](entries/freestyle/Tsumetsume12.woff2) | [![朝6時、芝に光る露。](specimens/freestyle/Tsumetsume12.svg)](https://kantoyamamoto.github.io/japanese-font-golf/) | 105,536 B | 4,919字 | 9,019 | 0組 |
+| 作品 | 書体見本 | WOFF2 | 単字認識の正答率（参考） |
+| --- | --- | ---: | ---: |
+| [`Tsumetsume12`](entries/freestyle/Tsumetsume12.woff2) | [![朝6時、芝に光る露。](specimens/freestyle/Tsumetsume12.svg)](https://kantoyamamoto.github.io/japanese-font-golf/) | 105,536 B | 85.25%（5,945 / 6,974字） |
 
 <!-- scores:end -->
 

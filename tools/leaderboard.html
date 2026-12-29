@@ -84,11 +84,12 @@ strong{font:700 17px ui-monospace,monospace}
   </div>
   <noscript>書体の比較にはJavaScriptを有効にしてください。</noscript>
   <section id="lossless">
-    <div class="row section-title"><h2>可逆圧縮部門</h2><p class="note">全6,974字が東雲と一致・ファイルサイズ順</p></div>
+    <div class="row section-title"><h2>可逆圧縮部門</h2><p class="note">圧縮率の基準は非圧縮の124,677 B</p></div>
   </section>
   <section id="freestyle">
-    <div class="row section-title"><h2>自由設計部門</h2><p class="note">参考値・作品名順</p></div>
+    <div class="row section-title"><h2>自由設計部門</h2><p class="note">元の書体は自由・作品名順（順位なし）</p></div>
   </section>
+  <p class="note" style="margin-top:12px">正答率は、固定の認識器が文脈なしで1字ずつ判定した結果です。人が文章を読むときの読みやすさとは異なります。<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/RULES.md#単字認識の正答率">計測方法</a></p>
 </main>
 <script>
 const entries = {{ENTRIES}};
@@ -117,10 +118,8 @@ async function show(entry, index) {
   const link = add(file, 'a', 'WOFF2を保存');
   link.href = entry.url;
   link.download = entry.file;
-  if (entry.stats) {
-    const [changed, dots, duplicates] = entry.stats.map(number);
-    add(article, 'p', '変更字数 ' + changed + '字　変更ドット数 ' + dots + '　同形の漢字 ' + duplicates + '組', 'stats');
-  }
+  const metric = entry.category === 'lossless' ? '圧縮率' : '単字認識の正答率（参考）';
+  add(article, 'p', metric + '　' + entry.metric, 'stats');
   const box = add(article, 'div', '', 'specimen');
   const status = add(box, 'small', '書体を読み込んでいます');
   const sample = add(box, 'p', '', 'sample');
