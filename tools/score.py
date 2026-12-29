@@ -93,7 +93,7 @@ def table(rows):
     for category in CATEGORIES:
         if category == "lossless":
             lines.extend(["### 可逆圧縮部門", "",
-                          "圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124,677 B）で割った値です。", ""])
+                          "圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124,677 bytes）で割った値です。", ""])
             headers = ["順位", "作品", "WOFF2", "圧縮率"]
         else:
             lines.extend(["", "### 自由設計部門", "", "元の書体は自由です。正答率は文脈を考慮しない参考値です。順位は付けず、作品名順に掲載します。", ""])
@@ -105,7 +105,7 @@ def table(rows):
             name = row["file"]
             label = f"`{name[:-6]}`"
             cells = [label]
-            cells.append(f"{row['size']:,} B")
+            cells.append(f"{row['size']:,} bytes")
             if category == "lossless":
                 cells.insert(0, str(row["rank"]))
             cells.append(row["metric"])

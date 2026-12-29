@@ -8,7 +8,7 @@
 
 ### 可逆圧縮部門
 
-圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124,677 B）で割った値です。
+圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124,677 bytes）で割った値です。
 
 [![可逆圧縮部門の順位、書体見本、ファイルサイズと圧縮率](https://kantoyamamoto.github.io/japanese-font-golf/lossless.svg)](https://kantoyamamoto.github.io/japanese-font-golf/#lossless)
 
@@ -34,5 +34,7 @@
 
 - [そのまま12](entries/lossless/README.md) は、東雲の字形を保ち、4×2ドットの部品を文字間で共有します。
 - [つめつめ12](entries/freestyle/README.md) は、部品を共有しやすいように漢字の角や線の端を調整します。
+
+各作品の圧縮方法と生成コードは、[可逆圧縮部門](entries/lossless/)と[自由設計部門](entries/freestyle/)の作品紹介に掲載しています。
 
 [ローカルでの計測と再生成](RULES.md#ローカルでの計測) ・ [東雲フォントの作者一覧](reference/AUTHORS.txt) ・ [東雲フォントのライセンス](reference/LICENSE.txt)

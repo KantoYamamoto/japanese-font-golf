@@ -55,10 +55,10 @@ def write_table(out, category, rows):
     height = 36 + max(1, len(rows)) * 64
     metric = "圧縮率" if ranked else "正答率（参考）"
     out.write(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="{height}" '
-        f'viewBox="0 0 800 {height}" font-family="system-ui, sans-serif" fill="#142c24">\n'
-        f'<rect width="800" height="{height}" fill="#fffef8"/>\n'
-        '<rect width="800" height="36" fill="#e4eddc"/>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="848" height="{height}" '
+        f'viewBox="0 0 848 {height}" font-family="system-ui, sans-serif" fill="#142c24">\n'
+        f'<rect width="848" height="{height}" fill="#fffef8"/>\n'
+        '<rect width="848" height="36" fill="#e4eddc"/>\n'
         '<g font-size="14" font-weight="bold" fill="#124b39">\n'
     )
     if ranked:
@@ -66,17 +66,17 @@ def write_table(out, category, rows):
     out.write(
         f'<text x="{name_x}" y="24">作品</text>\n'
         '<text x="374" y="24" text-anchor="middle">書体見本</text>\n'
-        '<text x="626" y="24" text-anchor="end">WOFF2</text>\n'
-        f'<text x="782" y="24" text-anchor="end">{metric}</text>\n</g>\n'
+        '<text x="674" y="24" text-anchor="end">WOFF2</text>\n'
+        f'<text x="830" y="24" text-anchor="end">{metric}</text>\n</g>\n'
     )
     if not rows:
-        out.write('<text x="400" y="74" text-anchor="middle">未登録</text>\n')
+        out.write('<text x="424" y="74" text-anchor="middle">未登録</text>\n')
     for i, row in enumerate(rows):
         name = row["file"].removesuffix(".woff2")
         label = short_name(name, 17 if ranked else 22)
         percent, _, detail = row["metric"].partition("（")
         out.write(f'<g transform="translate(0 {36 + 64*i})"><title>{escape(name)}</title>\n'
-                  '<path stroke="#c2d0c2" d="M0 .5h800"/>\n')
+                  '<path stroke="#c2d0c2" d="M0 .5h848"/>\n')
         if ranked:
             out.write(f'<text x="31" y="38" text-anchor="middle" font-weight="bold" '
                       f'fill="#124b39">{escape(str(row["rank"]))}</text>\n')
@@ -85,9 +85,9 @@ def write_table(out, category, rows):
             f'{escape(label)}</text>\n'
             f'<g transform="translate(250 12)">{svg(row["sample"])}</g>\n'
             '<g text-anchor="end" font-weight="bold">\n'
-            f'<text x="626" y="38">{row["size"]:,} B</text>\n'
-            f'<text x="782" y="28" font-size="18">{escape(percent)}</text>\n</g>\n'
-            f'<text x="782" y="48" text-anchor="end" font-size="14" fill="#51685e">'
+            f'<text x="674" y="38">{row["size"]:,} bytes</text>\n'
+            f'<text x="830" y="28" font-size="18">{escape(percent)}</text>\n</g>\n'
+            f'<text x="830" y="48" text-anchor="end" font-size="14" fill="#51685e">'
             f'{escape(detail.removesuffix("）"))}</text>\n</g>\n'
         )
     out.write('</svg>\n')

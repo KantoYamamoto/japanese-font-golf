@@ -44,7 +44,7 @@ article,.empty{padding:16px 22px 20px}
 article+article{border-top:1px solid var(--rule)}
 h3{font-size:18px;overflow-wrap:anywhere}
 .rank{display:inline-block;background:var(--pine);color:white;font-size:13px;padding:2px 8px;margin-right:10px;vertical-align:2px}
-strong{font:700 17px ui-monospace,monospace}
+strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
 .stats{margin-top:4px}
 .specimen{margin-top:12px;border-top:1px dashed var(--rule);padding-top:14px;overflow-wrap:anywhere}
 .specimen img{max-width:100%;height:calc(var(--size) * 20 / 12);object-fit:contain;object-position:left}
@@ -92,7 +92,7 @@ strong{font:700 17px ui-monospace,monospace}
   </div>
   <noscript>書体の比較にはJavaScriptを有効にしてください。</noscript>
   <section id="lossless">
-    <div class="row section-title"><h2>可逆圧縮部門</h2><p class="note">圧縮率の基準は非圧縮の124,677 B</p></div>
+    <div class="row section-title"><h2>可逆圧縮部門</h2><p class="note">圧縮率の基準は非圧縮の124,677 bytes</p></div>
   </section>
   <section id="freestyle">
     <div class="row section-title"><h2>自由設計部門</h2><p class="note">元の書体は自由・作品名順（順位なし）</p></div>
@@ -123,7 +123,7 @@ function show(entry, index) {
   if (entry.rank) add(title, 'span', entry.rank + '位', 'rank');
   add(title, 'span', entry.file.slice(0, -6));
   const file = add(header, 'div', '', 'row');
-  add(file, 'strong', number(entry.size) + ' B');
+  add(file, 'strong', number(entry.size) + ' bytes');
   const link = add(file, 'a', 'WOFF2を保存');
   link.href = entry.url;
   link.download = entry.file;
