@@ -1,0 +1,4 @@
+**
+!requirements.txt
+!.github/ci/build-requirements.txt
+!.github/ci/requirements.lock

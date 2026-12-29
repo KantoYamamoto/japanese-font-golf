@@ -1,19 +1,17 @@
-"""Measure all WOFF2 submissions. Only the publish job writes to the README."""
+"""Measure all WOFF2 submissions. Build the public site and the Actions summary."""
 import argparse
 import json
 import os
 from pathlib import Path
 import re
-from urllib.parse import quote
+import subprocess
+import sys
 
-from specimen import SAMPLE, build_page, sample_rows, svg
-
-LEADERBOARD = "https://kantoyamamoto.github.io/japanese-font-golf/"
+from specimen import SAMPLE, build_page
+from submission import CATEGORIES, valid_entry
 
 ROOT = Path(__file__).resolve().parents[1]
-CATEGORIES = ("lossless", "freestyle")
-START = "<!-- scores:start -->"
-END = "<!-- scores:end -->"
+ENTRY_TIMEOUT = 60
 
 
 def submissions(root):
@@ -25,8 +23,7 @@ def submissions(root):
             raise ValueError(f"Symlinks are not submissions: {ascii(str(rel))}")
         if path.suffix.lower() != ".woff2":
             continue
-        if (len(rel.parts) != 2 or rel.parts[0] not in CATEGORIES
-                or not path.is_file() or not re.fullmatch(r"[\w .-]+\.woff2", path.name)):
+        if not valid_entry(rel) or not path.is_file():
             raise ValueError(f"Expected entries/(lossless|freestyle)/Name.woff2: {ascii(str(rel))}")
         yield rel.parts[0], path
 
@@ -42,29 +39,56 @@ def standings(rows):
     return ranked + free
 
 
+def validate_sample(sample):
+    width = sum(6 if ord(c) < 128 else 12 for c in SAMPLE)
+    if not isinstance(sample, list) or len(sample) != 12:
+        raise ValueError("Expected 12 sample rows")
+    for row in sample:
+        if (not isinstance(row, str) or len(row) > (width + 3) // 4
+                or not re.fullmatch("[0-9a-f]+", row) or int(row, 16).bit_length() > width):
+            raise ValueError("Invalid sample pixels")
+
+
+def score_entry(category, path, reference):
+    from check import metric, woff2_size
+
+    size = woff2_size(path)
+    # A native decoder can block Python signal handlers. Enforce the deadline
+    # in the parent and start a fresh, memory-limited process for each font.
+    try:
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools/check.py"), "--json", category, str(path)],
+            env={"OPENBLAS_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1"},
+            stdin=subprocess.DEVNULL, capture_output=True, timeout=ENTRY_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ValueError(f"Exceeded the {ENTRY_TIMEOUT} s time limit") from error
+    if result.returncode:
+        message = result.stderr.decode("utf-8", errors="replace").strip().splitlines()
+        raise ValueError(message[-1] if message else f"Font checker exited with {result.returncode}")
+    data = json.loads(result.stdout)
+    validate_sample(data["sample"])
+    return dict(category=category, file=path.name, size=size, rank=None,
+                metric=metric(category, size, reference, data["correct"]), sample=data["sample"])
+
+
 def measure(root):
-    from check import check, read_reference
+    from check import read_reference
 
     reference = read_reference(ROOT / "reference/shinonome12.txt")
     rows = []
     for category, path in submissions(root):
         print(f"Checking {category}/{path.name}", flush=True)
         try:
-            tiles, metric = check(category, path, reference)
+            rows.append(score_entry(category, path, reference))
         except Exception as error:
             # Malformed inputs can fail at different stages of font decoding.
-            message = " ".join(str(error).splitlines())[:300]
+            message = "".join(c if c.isprintable() else " " for c in str(error)[:300])
             raise ValueError(f"{path.name}: {type(error).__name__} {message}") from error
-        rows.append(dict(category=category, file=path.name, size=path.stat().st_size,
-                         rank=None, metric=metric, sample=sample_rows(tiles)))
     return standings(rows), reference
 
 
-def sample_path(row):
-    return Path("specimens") / row["category"] / Path(row["file"]).with_suffix(".svg")
-
-
-def table(rows, links=False):
+def table(rows):
     lines = []
     for category in CATEGORIES:
         if category == "lossless":
@@ -74,18 +98,13 @@ def table(rows, links=False):
         else:
             lines.extend(["", "### 自由設計部門", "", "元の書体は自由です。正答率は文脈を考慮しない参考値です。順位は付けず、作品名順に掲載します。", ""])
             headers = ["作品", "WOFF2", "単字認識の正答率（参考）"]
-        if links:
-            headers.insert(headers.index("作品") + 1, "書体見本")
         lines.append("| " + " | ".join(headers) + " |")
-        lines.append("| " + " | ".join("---" if h in ("作品", "書体見本") else "---:" for h in headers) + " |")
+        lines.append("| " + " | ".join("---" if h == "作品" else "---:" for h in headers) + " |")
         entries = [r for r in rows if r["category"] == category]
         for row in entries:
             name = row["file"]
             label = f"`{name[:-6]}`"
             cells = [label]
-            if links:
-                cells = [f"[{label}](entries/{category}/{quote(name)})",
-                         f"[![{SAMPLE}]({quote(str(sample_path(row)))})]({LEADERBOARD})"]
             cells.append(f"{row['size']:,} B")
             if category == "lossless":
                 cells.insert(0, str(row["rank"]))
@@ -96,28 +115,11 @@ def table(rows, links=False):
     return "\n".join(lines)
 
 
-def update_readme(rows):
-    path = ROOT / "README.md"
-    content = path.read_text(encoding="utf-8")
-    if content.count(START) != 1 or content.count(END) != 1 or content.index(END) < content.index(START):
-        raise ValueError("Expected one pair of score markers in README.md")
-    for row in rows:
-        image = ROOT / sample_path(row)
-        image.parent.mkdir(parents=True, exist_ok=True)
-        image.write_text(svg(row["sample"]), encoding="utf-8")
-    before, after = content.split(START)[0], content.split(END)[1]
-    path.write_text(f"{before}{START}\n\n{table(rows, links=True)}\n\n{END}{after}", encoding="utf-8")
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--entries", type=Path, default=ROOT / "entries")
     parser.add_argument("--site", type=Path, help="write a standalone leaderboard to this directory")
-    parser.add_argument("--update-readme", action="store_true")
     args = parser.parse_args()
-    if args.update_readme:
-        update_readme(json.loads(os.environ["SCORES"]))
-        return
     try:
         rows, reference = measure(args.entries)
         if args.site:
@@ -131,9 +133,6 @@ def main():
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
             print(table(rows), file=summary)
-    if "GITHUB_OUTPUT" in os.environ:
-        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            print("scores=" + json.dumps(rows), file=output)
 
 
 if __name__ == "__main__":

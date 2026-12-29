@@ -2,7 +2,10 @@
 import argparse
 from hashlib import sha256
 from io import BytesIO
+import json
 from pathlib import Path
+import stat
+import sys
 
 from fontTools.ttLib import TTFont, TTLibError
 from PIL import ImageFont
@@ -10,6 +13,8 @@ from PIL import ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 HEIGHT = 12
 BASELINE = 10
+MAX_WOFF2_BYTES = 1024 * 1024
+WORKER_MEMORY = 1024 * 1024 * 1024
 REFERENCE_SHA256 = "29b7b1dc493ae40710c5de171b4be074a2366a5566771804a2c7f96bc85e76df"
 
 
@@ -78,44 +83,76 @@ def compression(size, codes):
     return f"{ratio:.2%}（{change}）"
 
 
-def recognition(tiles):
-    from recognize import count_correct
-    correct = count_correct(tiles)
-    return f"{correct / len(tiles):.2%}（{correct:,} / {len(tiles):,}字）"
+def metric(category, size, codes, correct):
+    if category == "lossless" and correct is None:
+        return compression(size, codes)
+    if category == "freestyle" and type(correct) is int and 0 <= correct <= len(codes):
+        return f"{correct / len(codes):.2%}（{correct:,} / {len(codes):,}字）"
+    raise ValueError("Invalid recognition count")
 
 
-def check(category, path, reference, *, check_ttf=False):
-    if path.suffix != ".woff2":
-        raise ValueError(f"{path.name}: expected a .woff2 file")
+def woff2_size(path):
+    info = path.lstat()
+    if path.suffix != ".woff2" or not stat.S_ISREG(info.st_mode):
+        raise ValueError(f"{path.name}: expected a regular .woff2 file")
+    if info.st_size > MAX_WOFF2_BYTES:
+        raise ValueError(f"{path.name}: WOFF2 exceeds 1 MiB ({MAX_WOFF2_BYTES:,} B)")
+    return info.st_size
+
+
+def measure_entry(category, path, reference, *, check_ttf=False):
+    woff2_size(path)
     tiles = rasterize(path, reference)
     if check_ttf:
         ttf = rasterize(path.with_suffix(".ttf"), reference)
         for code in reference:
             if ttf[code] != tiles[code]:
                 raise ValueError(f"{path.name}: TTF and WOFF2 differ at U+{code:04X}")
-    print(f"{path.name}  {path.stat().st_size:,} B")
     if category == "freestyle":
-        metric = recognition(tiles)
-        print(f"単字認識の正答率（参考）  {metric}")
-        return tiles, metric
+        from recognize import count_correct
+        return tiles, count_correct(tiles)
     for code, bits in tiles.items():
         if bits != reference[code]:
             raise ValueError(f"Lossless: bitmap differs at U+{code:04X} {chr(code)}")
-    print(f"Lossless: all {len(reference):,} characters match")
-    metric = compression(path.stat().st_size, reference)
-    print(f"圧縮率  {metric}")
-    return tiles, metric
+    return tiles, None
+
+
+def check(category, path, reference, *, check_ttf=False):
+    tiles, correct = measure_entry(category, path, reference, check_ttf=check_ttf)
+    size = path.stat().st_size
+    result = metric(category, size, reference, correct)
+    print(f"{path.name}  {size:,} B")
+    if category == "freestyle":
+        print(f"単字認識の正答率（参考）  {result}")
+    else:
+        print(f"Lossless: all {len(reference):,} characters match")
+        print(f"圧縮率  {result}")
+    return tiles, result
+
+
+def limit_worker_memory():
+    if sys.platform == "linux":
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+        limit = min(n for n in (soft, hard, WORKER_MEMORY) if n != resource.RLIM_INFINITY)
+        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("category", nargs="?", choices=["lossless", "freestyle"])
     parser.add_argument("path", nargs="?", type=Path)
+    parser.add_argument("--json", action="store_true", help="return the count and sample for one entry")
     args = parser.parse_args()
-    if args.category and not args.path:
+    if (args.category or args.json) and not args.path:
         parser.error("supply a .woff2 path after the category")
     reference = read_reference(ROOT / "reference/shinonome12.txt")
-    if args.path:
+    if args.json:
+        from specimen import sample_rows
+        limit_worker_memory()
+        tiles, correct = measure_entry(args.category, args.path, reference)
+        print(json.dumps({"correct": correct, "sample": sample_rows(tiles)}))
+    elif args.path:
         check(args.category, args.path, reference)
     else:
         for category, name in [("lossless", "Sonomama12"), ("freestyle", "Tsumetsume12")]:
