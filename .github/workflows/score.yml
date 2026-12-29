@@ -54,6 +54,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -63,5 +64,18 @@ jobs:
       group: github-pages
       cancel-in-progress: false
     steps:
+      # Check after taking the deployment lock. An older build can finish last.
+      - name: 公開対象が現在の main と一致することを確認
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" == "$GITHUB_SHA" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "main が更新されたため、古い集計の公開をスキップしました。" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - id: deployment
+        if: steps.latest.outputs.publish == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
