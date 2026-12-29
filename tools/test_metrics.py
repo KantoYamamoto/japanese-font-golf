@@ -41,6 +41,13 @@ class MetricsTest(TestCase):
         self.assertEqual(predicted[0], predicted[1])
         self.assertLessEqual(count_correct({ord("月"): pixels, ord("日"): pixels}), 1)
 
+    def test_leaderboard_size_units(self):
+        rows = [dict(category="lossless", file="Test.woff2", size=90984,
+                     rank=1, metric="72.98%（27.02%減）")]
+        markdown = table(rows)
+        self.assertIn("124,677 bytes", markdown)
+        self.assertIn("| 90,984 bytes |", markdown)
+
     def test_freestyle_sorted_only_by_name(self):
         rows = [dict(category="freestyle", file=f"{name}.woff2", size=size,
                      rank=None, metric=metric)
