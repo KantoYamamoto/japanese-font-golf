@@ -2,7 +2,7 @@
 
 日本語6,974字を収録したWOFF2のファイルサイズを比較します。プルリクエストを送ると、GitHub Actionsが自動で計測します。
 
-[提出方法](#提出方法) ・ [ルール](RULES.md) ・ [計測履歴](https://github.com/KantoYamamoto/japanese-font-golf/actions)
+[**リーダーボードで好きな文章を試す**](https://kantoyamamoto.github.io/japanese-font-golf/) ・ [提出方法](#提出方法) ・ [ルール](RULES.md) ・ [計測履歴](https://github.com/KantoYamamoto/japanese-font-golf/actions)
 
 ## 計測結果
 
@@ -12,17 +12,17 @@
 
 東雲の12ドット版と字形・送り幅が一致した作品を、ファイルサイズの小さい順に掲載します。
 
-| 順位 | 作品 | WOFF2 | 12pxでの照合 |
-| ---: | --- | ---: | --- |
-| 1 | [`Sonomama12`](entries/lossless/Sonomama12.woff2) | 107,136 B | 6,974字一致 |
+| 順位 | 作品 | 書体見本 | WOFF2 | 12pxでの照合 |
+| ---: | --- | --- | ---: | ---: |
+| 1 | [`Sonomama12`](entries/lossless/Sonomama12.woff2) | [![朝6時、芝に光る露。](specimens/lossless/Sonomama12.svg)](https://kantoyamamoto.github.io/japanese-font-golf/) | 107,136 B | 6,974字一致 |
 
 ### 自由設計部門
 
 採点方法は未定です。参考値を作品名順に表示します。
 
-| 作品 | WOFF2 | 変更字数 | 変更ドット数 | 同形の漢字 |
-| --- | ---: | ---: | ---: | ---: |
-| [`Tsumetsume12`](entries/freestyle/Tsumetsume12.woff2) | 105,536 B | 4,919字 | 9,019 | 0組 |
+| 作品 | 書体見本 | WOFF2 | 変更字数 | 変更ドット数 | 同形の漢字 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [`Tsumetsume12`](entries/freestyle/Tsumetsume12.woff2) | [![朝6時、芝に光る露。](specimens/freestyle/Tsumetsume12.svg)](https://kantoyamamoto.github.io/japanese-font-golf/) | 105,536 B | 4,919字 | 9,019 | 0組 |
 
 <!-- scores:end -->
 
@@ -32,9 +32,11 @@
 2. このリポジトリの `main` にプルリクエストを送ります。
 3. [Actions](https://github.com/KantoYamamoto/japanese-font-golf/actions) で該当する実行を開き、**Summary** で結果を確認します。マージ後に上の表が自動で更新されます。
 
-## 書体見本
+## 書体の比較
 
-[見本のHTML](https://raw.githubusercontent.com/KantoYamamoto/japanese-font-golf/main/index.html) を保存してブラウザで開くと、入力した文章を2書体で比較できます。文字を選ぶと、異なるドットを拡大表示します。
+表の見本は各作品で「朝6時、芝に光る露。」を描画したものです。見本を選ぶとリーダーボードが開きます。入力した文章はすべての作品に反映され、12・24・36・48pxで比較できます。
+
+初期2作品の[詳細見本のHTML](https://raw.githubusercontent.com/KantoYamamoto/japanese-font-golf/main/index.html) を保存してブラウザで開くと、1文字ずつドットの違いを拡大表示できます。
 
 - [そのまま12](entries/lossless/README.md) は、東雲の字形を保ち、4×2ドットの部品を文字間で共有します。
 - [つめつめ12](entries/freestyle/README.md) は、部品を共有しやすいように漢字の角や線の端を調整します。

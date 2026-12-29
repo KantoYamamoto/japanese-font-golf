@@ -102,11 +102,12 @@ def check(category, path, reference, *, check_ttf=False):
                 raise ValueError(f"{path.name}: TTF and WOFF2 differ at U+{code:04X}")
     print(f"{path.name}  {path.stat().st_size:,} B")
     if category == "freestyle":
-        return report_freestyle(tiles, reference)
+        return tiles, report_freestyle(tiles, reference)
     for code, bits in tiles.items():
         if bits != reference[code]:
             raise ValueError(f"Lossless: bitmap differs at U+{code:04X} {chr(code)}")
     print(f"Lossless: all {len(reference):,} characters match")
+    return tiles, None
 
 
 def main():

@@ -6,6 +6,10 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
+from specimen import SAMPLE, build_page, sample_rows, svg
+
+LEADERBOARD = "https://kantoyamamoto.github.io/japanese-font-golf/"
+
 ROOT = Path(__file__).resolve().parents[1]
 CATEGORIES = ("lossless", "freestyle")
 START = "<!-- scores:start -->"
@@ -27,6 +31,17 @@ def submissions(root):
         yield rel.parts[0], path
 
 
+def standings(rows):
+    ranked = sorted((r for r in rows if r["category"] == "lossless"),
+                    key=lambda r: (r["size"], r["file"]))
+    for i, row in enumerate(ranked):
+        if i == 0 or row["size"] != ranked[i-1]["size"]:
+            rank = i + 1
+        row["rank"] = rank
+    free = sorted((r for r in rows if r["category"] == "freestyle"), key=lambda r: r["file"])
+    return ranked + free
+
+
 def measure(root):
     from check import check, read_reference
 
@@ -35,43 +50,52 @@ def measure(root):
     for category, path in submissions(root):
         print(f"Checking {category}/{path.name}", flush=True)
         try:
-            stats = check(category, path, reference)
+            tiles, stats = check(category, path, reference)
         except Exception as error:
             # Malformed inputs can fail at different stages of font decoding.
             message = " ".join(str(error).splitlines())[:300]
             raise ValueError(f"{path.name}: {type(error).__name__} {message}") from error
-        rows.append((category, path.name, path.stat().st_size, stats))
-    return rows
+        rows.append(dict(category=category, file=path.name, size=path.stat().st_size,
+                         rank=None, stats=stats, sample=sample_rows(tiles)))
+    return standings(rows), reference
+
+
+def sample_path(row):
+    return Path("specimens") / row["category"] / Path(row["file"]).with_suffix(".svg")
 
 
 def table(rows, links=False):
-    def title(category, name):
-        label = f"`{name[:-6]}`"
+    lines = []
+    for category in CATEGORIES:
+        if category == "lossless":
+            lines.extend(["### 可逆圧縮部門", "",
+                          "東雲の12ドット版と字形・送り幅が一致した作品を、ファイルサイズの小さい順に掲載します。", ""])
+            headers = ["順位", "作品", "WOFF2", "12pxでの照合"]
+        else:
+            lines.extend(["", "### 自由設計部門", "", "採点方法は未定です。参考値を作品名順に表示します。", ""])
+            headers = ["作品", "WOFF2", "変更字数", "変更ドット数", "同形の漢字"]
         if links:
-            return f"[{label}](entries/{category}/{quote(name)})"
-        return label
-
-    lines = ["### 可逆圧縮部門", "", "東雲の12ドット版と字形・送り幅が一致した作品を、ファイルサイズの小さい順に掲載します。", "",
-             "| 順位 | 作品 | WOFF2 | 12pxでの照合 |",
-             "| ---: | --- | ---: | --- |"]
-    previous = None
-    ranked = sorted((r for r in rows if r[0] == "lossless"), key=lambda r: (r[2], r[1]))
-    for index, (category, name, size, _) in enumerate(ranked, 1):
-        if size != previous:
-            rank = index
-            previous = size
-        lines.append(f"| {rank} | {title(category, name)} | {size:,} B | 6,974字一致 |")
-    if not ranked:
-        lines.append("| — | 未登録 | — | — |")
-
-    lines.extend(["", "### 自由設計部門", "", "採点方法は未定です。参考値を作品名順に表示します。", "",
-                  "| 作品 | WOFF2 | 変更字数 | 変更ドット数 | 同形の漢字 |",
-                  "| --- | ---: | ---: | ---: | ---: |"])
-    freestyle = sorted(r for r in rows if r[0] == "freestyle")
-    for category, name, size, (changed, pixels, duplicates) in freestyle:
-        lines.append(f"| {title(category, name)} | {size:,} B | {changed:,}字 | {pixels:,} | {duplicates:,}組 |")
-    if not freestyle:
-        lines.append("| 未登録 | — | — | — | — |")
+            headers.insert(headers.index("作品") + 1, "書体見本")
+        lines.append("| " + " | ".join(headers) + " |")
+        lines.append("| " + " | ".join("---" if h in ("作品", "書体見本") else "---:" for h in headers) + " |")
+        entries = [r for r in rows if r["category"] == category]
+        for row in entries:
+            name = row["file"]
+            label = f"`{name[:-6]}`"
+            cells = [label]
+            if links:
+                cells = [f"[{label}](entries/{category}/{quote(name)})",
+                         f"[![{SAMPLE}]({quote(str(sample_path(row)))})]({LEADERBOARD})"]
+            cells.append(f"{row['size']:,} B")
+            if category == "lossless":
+                cells.insert(0, str(row["rank"]))
+                cells.append("6,974字一致")
+            else:
+                changed, dots, groups = row["stats"]
+                cells.extend([f"{changed:,}字", f"{dots:,}", f"{groups:,}組"])
+            lines.append("| " + " | ".join(cells) + " |")
+        if not entries:
+            lines.append("| " + " | ".join("未登録" if h == "作品" else "—" for h in headers) + " |")
     return "\n".join(lines)
 
 
@@ -80,6 +104,10 @@ def update_readme(rows):
     content = path.read_text(encoding="utf-8")
     if content.count(START) != 1 or content.count(END) != 1 or content.index(END) < content.index(START):
         raise ValueError("Expected one pair of score markers in README.md")
+    for row in rows:
+        image = ROOT / sample_path(row)
+        image.parent.mkdir(parents=True, exist_ok=True)
+        image.write_text(svg(row["sample"]), encoding="utf-8")
     before, after = content.split(START)[0], content.split(END)[1]
     path.write_text(f"{before}{START}\n\n{table(rows, links=True)}\n\n{END}{after}", encoding="utf-8")
 
@@ -87,13 +115,16 @@ def update_readme(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--entries", type=Path, default=ROOT / "entries")
+    parser.add_argument("--site", type=Path, help="write a standalone leaderboard to this directory")
     parser.add_argument("--update-readme", action="store_true")
     args = parser.parse_args()
     if args.update_readme:
         update_readme(json.loads(os.environ["SCORES"]))
         return
     try:
-        rows = measure(args.entries)
+        rows, reference = measure(args.entries)
+        if args.site:
+            build_page(args.site, args.entries, rows, reference)
     except ValueError as error:
         if "GITHUB_STEP_SUMMARY" in os.environ:
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:

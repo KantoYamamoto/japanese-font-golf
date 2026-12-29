@@ -45,6 +45,8 @@ python3.11 -m venv .venv
 .venv/bin/python tools/check.py freestyle entries/freestyle/MyFont.woff2
 ```
 
+リーダーボードを手元で確認するには、`.venv/bin/python tools/score.py --site .preview` を実行し、`.preview/index.html` をブラウザで開きます。提出するのはWOFF2だけです。READMEの見本と公開ページはマージ後に自動生成されます。
+
 ## 初期作品の再生成
 
 `build.py` は「そのまま12」「つめつめ12」のWOFF2とTTF、見本の `index.html` を上書きします。`tools/check.py` は両形式の描画結果を照合します。
