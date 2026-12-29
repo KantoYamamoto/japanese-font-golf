@@ -24,6 +24,9 @@ label,.title{font-size:14px;font-weight:650}
 button,a{color:var(--pine);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 button{background:none;border:0;padding:4px 0}
 a:hover,button:hover{color:#a23517}
+.load,#load-all{border:1px solid currentColor;padding:6px 12px;border-radius:3px;text-decoration:none}
+button:disabled{cursor:default;color:var(--sub)}
+.loading-options{margin-top:12px}
 textarea{display:block;resize:vertical;padding:8px 12px;font:16px/1.5 system-ui,sans-serif;color:inherit;border:1px solid #95ad9b;border-radius:3px;width:100%;margin-top:5px}
 .sizes{margin-top:8px}
 .sizes label{position:relative;flex:1}
@@ -44,6 +47,7 @@ h3{font-size:18px;overflow-wrap:anywhere}
 strong{font:700 17px ui-monospace,monospace}
 .stats{margin-top:4px}
 .specimen{margin-top:12px;border-top:1px dashed var(--rule);padding-top:14px;overflow-wrap:anywhere}
+.specimen img{max-width:100%;height:calc(var(--size) * 20 / 12);object-fit:contain;object-position:left}
 .sample{color:#11201a;white-space:pre-wrap;min-height:1.5em;font-size:var(--size);line-height:1.5;font-synthesis:none;font-kerning:none;text-autospace:no-autospace;text-spacing-trim:space-all}
 @media(max-width:720px){
  main{padding:18px 12px}
@@ -69,7 +73,7 @@ strong{font:700 17px ui-monospace,monospace}
   <div class="controls">
     <div class="copy">
       <div class="row"><label for="text">比較する文章</label><button id="reset">例文に戻す</button></div>
-      <textarea id="text" rows="2" spellcheck="false" placeholder="文字を入力すると、すべての書体に反映されます"></textarea>
+      <textarea id="text" rows="2" spellcheck="false" placeholder="読み込んだ書体で表示する文章を入力"></textarea>
       <p id="warning" role="status"></p>
     </div>
     <div class="settings">
@@ -81,6 +85,10 @@ strong{font:700 17px ui-monospace,monospace}
         <label><input type="radio" name="size" value="48"><span>48</span></label>
       </div>
     </div>
+  </div>
+  <div class="row loading-options">
+    <p class="note">見本は画像です。入力した文章を試すには、比較したい書体を読み込んでください。</p>
+    <button id="load-all">全書体を読み込む</button>
   </div>
   <noscript>書体の比較にはJavaScriptを有効にしてください。</noscript>
   <section id="lossless">
@@ -97,6 +105,7 @@ const supported = new Set({{CHARS}});
 const example = {{SAMPLE}};
 const field = document.getElementById('text');
 const warning = document.getElementById('warning');
+const loadAll = document.getElementById('load-all');
 const number = n => n.toLocaleString('ja-JP');
 
 function add(parent, tag, text = '', style = '') {
@@ -107,7 +116,7 @@ function add(parent, tag, text = '', style = '') {
   return node;
 }
 
-async function show(entry, index) {
+function show(entry, index) {
   const article = add(document.getElementById(entry.category), 'article');
   const header = add(article, 'div', '', 'row');
   const title = add(header, 'h3');
@@ -121,20 +130,34 @@ async function show(entry, index) {
   const metric = entry.category === 'lossless' ? '圧縮率' : '単字認識の正答率（参考）';
   add(article, 'p', metric + '　' + entry.metric, 'stats');
   const box = add(article, 'div', '', 'specimen');
-  const status = add(box, 'small', '書体を読み込んでいます');
-  const sample = add(box, 'p', '', 'sample');
-  sample.hidden = true;
-  try {
-    const family = 'Entry' + index;
-    const face = new FontFace(family, 'url("' + entry.url + '") format("woff2")');
-    document.fonts.add(await face.load());
-    sample.style.fontFamily = family + ', sans-serif';
-    status.remove();
-    sample.hidden = false;
-  } catch {
-    status.className = 'error';
-    status.textContent = 'この書体を読み込めませんでした。';
-  }
+  const preview = add(box, 'div', '', 'row');
+  const image = add(preview, 'img');
+  image.src = entry.preview;
+  image.alt = example;
+  const load = add(preview, 'button', 'この書体を読み込む', 'load');
+  load.setAttribute('aria-label', load.textContent + '（' + entry.file.slice(0, -6) + '）');
+  const status = add(box, 'small');
+  status.setAttribute('role', 'status');
+  load.onclick = async () => {
+    load.disabled = true;
+    loadAll.disabled = !document.querySelector('.load:enabled');
+    status.className = '';
+    status.textContent = '書体を読み込んでいます';
+    try {
+      const family = 'Entry' + index;
+      const face = new FontFace(family, 'url("' + entry.url + '") format("woff2")');
+      document.fonts.add(await face.load());
+      const sample = add(box, 'p', field.value.normalize('NFC'), 'sample');
+      sample.style.fontFamily = family + ', sans-serif';
+      preview.remove();
+      status.remove();
+      if (!document.querySelector('.load')) loadAll.textContent = '全書体を読み込みました';
+    } catch {
+      load.disabled = loadAll.disabled = false;
+      status.className = 'error';
+      status.textContent = 'この書体を読み込めませんでした。';
+    }
+  };
 }
 
 function render() {
@@ -146,6 +169,10 @@ function render() {
     : '';
 }
 entries.forEach(show);
+loadAll.hidden = entries.length === 0;
+loadAll.onclick = () => {
+  for (const button of document.querySelectorAll('.load:enabled')) button.click();
+};
 for (const section of document.querySelectorAll('section')) {
   if (!section.querySelector('article')) add(section, 'p', '未登録', 'empty');
 }

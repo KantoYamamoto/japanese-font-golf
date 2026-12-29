@@ -13,67 +13,43 @@ jobs:
   score:
     name: WOFF2 を自動計測
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      scores: ${{ steps.measure.outputs.scores }}
+    timeout-minutes: 15
+    env:
+      FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
     steps:
-      - name: 採点コードと原本は提出先から取得
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      # Forks supply data only. In-repo maintenance PRs test the proposed tools and dependencies.
+      - name: 採点コードと原本を取得
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: ${{ env.FORK_PR == 'true' && github.event.pull_request.base.sha || github.sha }}
           persist-credentials: false
-      - name: PR のマージ結果から作品だけを別の場所に取得
-        if: github.event_name == 'pull_request'
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: フォークからの提出作品を取得
+        if: env.FORK_PR == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: submitted
+          fetch-depth: 2
           sparse-checkout: /entries/
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: '3.11'
-      - name: フォント計測の準備
-        run: |
-          python -m pip install --only-binary=:all: -r requirements.txt
-      - name: 計測方法のテスト
-        run: python tools/test_metrics.py
-      - id: measure
-        name: 6,974字を照合してバイト数を集計
+      - name: PR 全体の差分が WOFF2 の新規追加1件か確認
+        if: env.FORK_PR == 'true'
         env:
-          ENTRIES: ${{ github.event_name == 'pull_request' && 'submitted/entries' || 'entries' }}
-        run: python tools/score.py --entries "$ENTRIES" --site "$RUNNER_TEMP/leaderboard"
-      - name: リーダーボードのHTMLを保存
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 -I tools/submission.py "$BASE_SHA"
+      - name: ハッシュを照合して計測用イメージを構築
+        run: docker build -t font-golf -f .github/ci/Dockerfile .
+      - name: ネットワークを切ってテストと自動計測を実行
+        run: bash .github/ci/score.sh
+      - name: リーダーボードと README の集計表を保存
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/leaderboard
 
-  publish:
-    name: README の記録と書体見本を更新
-    needs: score
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-      - name: 計測結果と書体見本を反映
-        env:
-          SCORES: ${{ needs.score.outputs.scores }}
-        run: |
-          python3 tools/score.py --update-readme
-          git add README.md specimens/
-          git diff --cached --quiet && exit 0
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'READMEの計測結果を更新'
-          git push origin HEAD:main
-
   deploy:
     name: リーダーボードを公開
-    needs: publish
+    needs: score
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10

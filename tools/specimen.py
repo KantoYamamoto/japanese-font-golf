@@ -1,8 +1,10 @@
-"""Produce the inline README samples and the standalone, editable leaderboard."""
+"""Publish README score tables and the standalone, editable leaderboard."""
 from base64 import b64encode
+from html import escape
 import json
 from pathlib import Path
 import re
+from unicodedata import east_asian_width
 
 SAMPLE = "朝6時、芝に光る露。"
 
@@ -29,10 +31,66 @@ def svg(rows):
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{(width+10)*2}" height="40" '
         f'viewBox="0 0 {width+10} 20">\n'
-        f'<rect width="100%" height="100%" rx="2" fill="#f2f6ef"/>\n'
+        f'<rect width="{width+10}" height="20" rx="2" fill="#f2f6ef"/>\n'
         f'<path fill="#142c24" shape-rendering="crispEdges" d="{"".join(runs)}"/>\n'
         '</svg>\n'
     )
+
+
+def short_name(name, cells):
+    """Reserve two monospace cells for Japanese characters and the ellipsis."""
+    widths = [2 if east_asian_width(c) in "WFA" else 1 for c in name]
+    if sum(widths) <= cells:
+        return name
+    for i, width in enumerate(widths):
+        cells -= width
+        if cells < 2:
+            return name[:i] + "…"
+
+
+def write_table(out, category, rows):
+    """Stream one SVG for the README, with static pixel art and no font files."""
+    ranked = category == "lossless"
+    name_x = 66 if ranked else 18
+    height = 36 + max(1, len(rows)) * 64
+    metric = "圧縮率" if ranked else "正答率（参考）"
+    out.write(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="{height}" '
+        f'viewBox="0 0 800 {height}" font-family="system-ui, sans-serif" fill="#142c24">\n'
+        f'<rect width="800" height="{height}" fill="#fffef8"/>\n'
+        '<rect width="800" height="36" fill="#e4eddc"/>\n'
+        '<g font-size="14" font-weight="bold" fill="#124b39">\n'
+    )
+    if ranked:
+        out.write('<text x="31" y="24" text-anchor="middle">順位</text>\n')
+    out.write(
+        f'<text x="{name_x}" y="24">作品</text>\n'
+        '<text x="374" y="24" text-anchor="middle">書体見本</text>\n'
+        '<text x="626" y="24" text-anchor="end">WOFF2</text>\n'
+        f'<text x="782" y="24" text-anchor="end">{metric}</text>\n</g>\n'
+    )
+    if not rows:
+        out.write('<text x="400" y="74" text-anchor="middle">未登録</text>\n')
+    for i, row in enumerate(rows):
+        name = row["file"].removesuffix(".woff2")
+        label = short_name(name, 17 if ranked else 22)
+        percent, _, detail = row["metric"].partition("（")
+        out.write(f'<g transform="translate(0 {36 + 64*i})"><title>{escape(name)}</title>\n'
+                  '<path stroke="#c2d0c2" d="M0 .5h800"/>\n')
+        if ranked:
+            out.write(f'<text x="31" y="38" text-anchor="middle" font-weight="bold" '
+                      f'fill="#124b39">{escape(str(row["rank"]))}</text>\n')
+        out.write(
+            f'<text x="{name_x}" y="38" font-family="monospace" font-weight="bold">'
+            f'{escape(label)}</text>\n'
+            f'<g transform="translate(250 12)">{svg(row["sample"])}</g>\n'
+            '<g text-anchor="end" font-weight="bold">\n'
+            f'<text x="626" y="38">{row["size"]:,} B</text>\n'
+            f'<text x="782" y="28" font-size="18">{escape(percent)}</text>\n</g>\n'
+            f'<text x="782" y="48" text-anchor="end" font-size="14" fill="#51685e">'
+            f'{escape(detail.removesuffix("）"))}</text>\n</g>\n'
+        )
+    out.write('</svg>\n')
 
 
 def build_page(destination, entries, rows, reference):
@@ -40,6 +98,8 @@ def build_page(destination, entries, rows, reference):
     for row in rows:
         data = (entries / row["category"] / row["file"]).read_bytes()
         font = {k: v for k, v in row.items() if k != "sample"}
+        preview = svg(row["sample"]).encode("utf-8")
+        font["preview"] = "data:image/svg+xml;base64," + b64encode(preview).decode("ascii")
         font["url"] = "data:font/woff2;base64," + b64encode(data).decode("ascii")
         fonts.append(font)
 
@@ -50,3 +110,6 @@ def build_page(destination, entries, rows, reference):
         template = template.replace("{{" + key + "}}", payload)
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "index.html").write_text(template, encoding="utf-8")
+    for category in ("lossless", "freestyle"):
+        with (destination / f"{category}.svg").open("w", encoding="utf-8") as out:
+            write_table(out, category, [r for r in rows if r["category"] == category])
