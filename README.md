@@ -34,6 +34,15 @@
 
 <!-- scores:end -->
 
+## 最初の2作品で遊ぶ
+
+[**見本のHTMLをダウンロード**](https://raw.githubusercontent.com/KantoYamamoto/japanese-font-golf/main/index.html) して、保存した `index.html` をダブルクリック。コードが表示されたら、リンクを右クリックして「リンク先を保存」を選んでね。2書体とも入っているのでオフラインで遊べるよ。
+
+- [そのまま12](entries/lossless/README.md) は、4×2ドットの部品をいろんな字で使い回す。[WOFF2](entries/lossless/Sonomama12.woff2) ・ [TTF](entries/lossless/Sonomama12.ttf)
+- [つめつめ12](entries/freestyle/README.md) は、同じ部品をもっと使えるように漢字の角や線の端を少し変える。[WOFF2](entries/freestyle/Tsumetsume12.woff2) ・ [TTF](entries/freestyle/Tsumetsume12.ttf)
+
+「ゴルフ場」の例文で **白・朝・球** を順に押すと、違いが1、2、3ドットと増えていくよ。「似た字」に切り替えて、12pxでも未と末、鳥と烏が見分けられるか試してみよう。
+
 ## 手元で作り直す
 
 Python 3.11で動作確認済み。リポジトリのトップで実行してね。
@@ -41,9 +50,11 @@ Python 3.11で動作確認済み。リポジトリのトップで実行してね
 ```sh
 python3.11 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python build.py
+.venv/bin/python tools/check.py
 ```
 
-[手元で測る](RULES.md#手元で測る)
+`build.py` は最初の2作品のWOFF2・TTFと見本の `index.html` を上書きするよ。自作フォントの[計測だけ](RULES.md#手元で測る)なら最初の2行で準備完了。全作品をまとめて測るなら `.venv/bin/python tools/score.py` でどうぞ。
 
 ## お題の出どころ
 

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Japanese Font Golf ｜ 書体見本</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--pine:#124b39;--mint:#e3efd9;--ink:#142c24;--faint:#51685e;--rule:#bccdbc;--orange:#cf4b26;--size:24px}
+body{margin:0;background:#f2f4e9;color:var(--ink);font:15px/1.6 system-ui,"Hiragino Sans",sans-serif}
+main{max-width:1180px;margin:auto;padding:30px 3vw}
+header,.row,nav,.options,.foot,.legend{display:flex;align-items:center;gap:14px}
+header{padding:0 0 18px;color:var(--pine)}
+header svg{width:84px;flex:none}
+h1,h2,h3,p,figure{margin:0}
+h1{font:bold clamp(28px,4.4vw,48px)/1.06 Georgia,serif;letter-spacing:-.035em}
+header p{font-size:14px;margin-top:6px}
+.meta{margin-left:auto;text-align:right;font-size:13px}
+.meta b{display:block;font:700 22px ui-monospace,monospace}
+.sheet{background:#fffef8;border:1px solid var(--rule);border-top:4px solid var(--pine);box-shadow:0 4px 0 #d8dfcd}
+.controls,.entries,.zoom{display:grid}
+.controls{grid-template-columns:1fr auto;gap:26px;background:#f9faf1;padding:18px 24px;border-bottom:1px solid var(--pine)}
+.row{justify-content:space-between;flex-wrap:wrap;gap:6px}
+nav{gap:4px;flex-wrap:wrap}
+button,a,summary{cursor:pointer}
+button,textarea{font:inherit;color:inherit}
+button{border:0;background:transparent;padding:4px 8px}
+button:hover,a:hover{background:var(--mint)}
+button:focus-visible,input:focus-visible + span,textarea:focus-visible,a:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+nav button{font-size:13px;color:var(--pine);text-decoration:underline;text-underline-offset:4px}
+label,.title{font-size:14px;font-weight:650}
+label[for=text],.title{line-height:30px}
+textarea{display:block;width:100%;min-height:68px;resize:vertical;border:1px solid #94ac98;border-radius:4px;padding:8px 12px;background:white;font-size:16px;margin-top:6px}
+.options{gap:0;margin-top:6px}
+.options label{position:relative;flex:1}
+.options span{display:block;background:white;border:1px solid #95aa95;padding:7px 11px;min-width:62px;text-align:center;font:600 17px/1.42 ui-monospace,monospace}
+.options input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
+.options input:hover+span{background:var(--mint)}
+.options input:checked+span{background:var(--pine);border-color:var(--pine);color:white}
+small,.note,.foot,figcaption{font-size:13px;color:var(--faint)}
+.note{margin-top:6px}
+#warning,#error{color:#a23517;font-size:14px;overflow-wrap:anywhere}
+.entries{grid-template-columns:repeat(2,minmax(0,1fr))}
+article{padding:22px 24px 26px}
+article+article{border-left:1px solid var(--rule)}
+.badge{font:700 13px ui-monospace,monospace;color:#fff;background:var(--pine);padding:3px 7px;margin-right:8px}
+.category{font-weight:600;color:var(--pine);font-size:13px}
+h2{font-size:24px;letter-spacing:.03em;margin-top:4px}
+.file{text-align:right}
+.file strong{font:700 19px ui-monospace,monospace;display:block}
+a{display:inline-block;color:var(--pine);font-size:13px;text-underline-offset:3px}
+.sample{font-size:var(--size);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:#101d17;padding-top:17px;margin-top:14px;border-top:1px dashed var(--rule);font-kerning:none;font-synthesis:none;text-autospace:no-autospace;text-spacing-trim:space-all;min-height:2.2em}
+.zoom{grid-template-columns:minmax(215px,1.3fr) 3fr;background:#f8faf2;border-top:1px solid var(--pine);padding:22px 24px;gap:24px;align-items:center}
+h3{font-size:18px}
+#letters{display:flex;flex-wrap:wrap;gap:4px;max-height:110px;overflow:auto;margin-top:12px;padding:3px}
+#letters button{padding:0;color:var(--pine);width:32px;height:32px;border:1px solid var(--rule);background:#fffef8;font-size:17px}
+#letters button:hover{border-color:var(--pine)}
+#letters [aria-pressed=true]{background:var(--pine);color:white}
+.figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:10px}
+canvas{display:block;margin:0 auto 6px;width:min(100%,144px);height:auto;background:white}
+figcaption{font-weight:bold;color:var(--pine)}
+.legend{justify-content:center;gap:16px;font-size:12px;margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;background:var(--pine)}
+.legend span+span::before{background:var(--orange)}
+.foot{margin-top:16px;justify-content:space-between;flex-wrap:wrap;gap:6px}
+@media(max-width:840px){
+ .controls{grid-template-columns:minmax(0,1fr);gap:10px}
+ .settings{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+ .options{margin:0}.settings .note{margin-top:0}
+ .zoom{grid-template-columns:minmax(0,1fr);gap:14px}
+ #letters{max-height:74px}
+}
+@media(max-width:680px){
+ main{padding:14px 12px}header{gap:8px;flex-wrap:wrap;padding-bottom:12px}header svg{width:52px}
+ header p{font-size:12px;margin-top:3px}.meta{width:100%;text-align:left}.meta b{display:inline;font-size:14px;margin-right:10px}
+ .controls,article,.zoom{padding:14px}
+ .entries{grid-template-columns:minmax(0,1fr)}
+ article+article{border:0;border-top:1px solid var(--pine)}
+ h2{font-size:21px}.file strong{font-size:16px}.sample{padding-top:10px;margin-top:8px}
+ .options{width:100%}.options span{min-width:0}.figures{gap:6px}figcaption{font-size:12px}
+ nav button{padding:3px 5px}.legend{gap:10px}
+}
+@media(max-width:380px){
+ header svg{width:36px}h1{font-size:23px}header p{font-size:11px}
+ nav button{font-size:12px;padding:3px}
+ textarea{min-height:96px}
+ .legend{display:grid;gap:2px}
+}
+</style>
+<main>
+  <header>
+    <svg viewBox="0 0 32 26" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+      <path d="M0 19h3v-2h5v-2h13v1h6v2h4v5h-4v2H6v-1H2v-2H0z" fill="#93c664"/>
+      <path d="M2 22h5v1h16v-1h5v-2h3v3h-4v2H6v-1H2z" fill="#529758"/>
+      <path d="M10 1h1v17h3v2H7v-2h3z"/>
+      <path d="M11 1h5v1h4v1h3v1h3v1h-3v1h-3v1h-4v1h-5z" fill="#e25427"/>
+      <path d="M20 20h6v1h-6z"/><path d="M21 15h3v1h1v3h-1v1h-3v-1h-1v-3h1z" fill="white"/>
+    </svg>
+    <div><h1 lang="en">Japanese Font Golf</h1><p>東雲フォントの12ドットから生まれた、ふたつの書体</p></div>
+    <div class="meta"><b>各 6,974 字</b>全角 6,879 字 ＋ ASCII 95 字</div>
+  </header>
+  <div class="sheet">
+    <div class="controls">
+      <div>
+        <div class="row">
+          <label for="text">見本の文章</label>
+          <nav aria-label="例文を選ぶ"><button>ゴルフ場</button><button>難読漢字</button><button>似た字</button><button>かな</button><button>英数字</button></nav>
+        </div>
+        <textarea id="text" rows="2" spellcheck="false" placeholder="好きな文章を入力してください"></textarea>
+        <p id="warning" role="status"></p>
+      </div>
+      <div class="settings">
+        <div class="title" id="size-title">表示サイズ（px）</div>
+        <div class="options" role="radiogroup" aria-labelledby="size-title">
+          <label><input type="radio" name="size" value="12"><span>12</span></label>
+          <label><input type="radio" name="size" value="24" checked><span>24</span></label>
+          <label><input type="radio" name="size" value="36"><span>36</span></label>
+          <label><input type="radio" name="size" value="48"><span>48</span></label>
+        </div>
+        <p class="note">両方の書体を同じサイズで表示します。</p>
+      </div>
+      <p id="error" role="alert" hidden>書体を読み込めませんでした。別のブラウザで開いてください。</p>
+    </div>
+    <div class="entries">
+      <article>
+        <div class="row">
+          <div><p class="category"><span class="badge">01</span>可逆圧縮部門</p><h2>そのまま12</h2></div>
+          <div class="file"><strong></strong><a download="Sonomama12.woff2">WOFF2 を保存 ↓</a></div>
+        </div>
+        <p class="sample" style="font-family:'Sonomama12',sans-serif"></p>
+      </article>
+      <article>
+        <div class="row">
+          <div><p class="category"><span class="badge">02</span>自由設計部門</p><h2>つめつめ12</h2></div>
+          <div class="file"><strong></strong><a download="Tsumetsume12.woff2">WOFF2 を保存 ↓</a></div>
+        </div>
+        <p class="sample" style="font-family:'Tsumetsume12',sans-serif"></p>
+      </article>
+    </div>
+    <section class="zoom">
+      <div>
+        <h3>ひと文字を拡大</h3>
+        <p class="note">文章から見たい文字を選べます。</p>
+        <div id="letters" role="group" aria-label="拡大する文字"></div>
+      </div>
+      <div>
+        <div class="figures">
+          <figure><canvas width="288" height="288"></canvas><figcaption>そのまま12</figcaption></figure>
+          <figure><canvas width="288" height="288"></canvas><figcaption>つめつめ12</figcaption></figure>
+          <figure><canvas width="288" height="288"></canvas><figcaption aria-live="polite">差分</figcaption></figure>
+        </div>
+        <div class="legend"><span>そのまま12 のみ</span><span>つめつめ12 のみ</span></div>
+      </div>
+    </section>
+  </div>
+  <footer class="foot"><p>JIS X 0208 ＋ 半角ASCII。収録外の文字は端末の代替フォントで表示される場合があります。</p><p>自由設計部門の採点ルールは未定です。</p></footer>
+</main>
+<script>
+const supported = new Set({{CHARS}});
+const files = [
+  ['Sonomama12', {{LOSSLESS_BYTES}}, 'data:font/woff2;base64,{{LOSSLESS}}'],
+  ['Tsumetsume12', {{FREE_BYTES}}, 'data:font/woff2;base64,{{FREE}}']
+];
+const examples = [
+  '朝露のグリーンを転がって、\n白い球はカップの手前で止まった。',
+  '薔薇と葡萄、麒麟と鳳凰。\n濃霧の渓谷に響く雷鳴。',
+  '未末　土士　大太犬　日目　木本\n室窒　梁粱　善菩　鳥烏　持待',
+  'ぱたぱた、ちょうちょがとぶ。\nパターをバッグにしまおう。',
+  'Japanese Font Golf 0123456789\nHole 18 / Par 4 / 375 yd'
+];
+const field = document.getElementById('text');
+const letters = document.getElementById('letters');
+const canvases = document.querySelectorAll('canvas');
+const samples = document.querySelectorAll('.sample');
+const palette = ['#124b39', '#cf4b26'];
+let selected = '', ready = false;
+
+// Sample the center of each source dot at 10x. Both fonts descend two rows.
+function dots(name, ch) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 120;
+  const g = c.getContext('2d');
+  g.font = '120px "' + name + '"';
+  g.fillText(ch, ch.codePointAt(0) < 128 ? 30 : 0, 100);
+  const rgba = g.getImageData(0, 0, 120, 120).data;
+  return Array.from({length:144}, (_, i) =>
+    rgba[4 * ((Math.floor(i / 12) * 10 + 5) * 120 + i % 12 * 10 + 5) + 3] >= 128);
+}
+function zoom(ch) {
+  selected = ch;
+  for (const button of letters.children) button.setAttribute('aria-pressed', button.textContent === ch);
+  if (!ch || !ready) return;
+  const [a, b] = files.map(([name]) => dots(name, ch));
+  document.querySelector('.zoom h3').textContent = '「' + ch + '」を拡大';
+  const diff = a.filter((dot, i) => dot !== b[i]).length;
+  canvases[2].nextElementSibling.textContent = diff ? '差は' + diff + 'ドット' : '同じ字形';
+  canvases.forEach((canvas, n) => {
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#d5e0d4';
+    g.fillRect(0, 0, 288, 288);
+    for (let i = 0; i < 144; i++) {
+      const on = n === 0 ? a[i] : n === 1 ? b[i] : a[i] !== b[i];
+      g.fillStyle = !on ? '#fffef8' : n < 2 ? '#142c24' : palette[+b[i]];
+      g.fillRect(i % 12 * 24 + 1, Math.floor(i / 12) * 24 + 1, 22, 22);
+    }
+  });
+}
+function render() {
+  const text = field.value.normalize('NFC');
+  for (const sample of samples) sample.textContent = text;
+  const chars = [...new Set(text)].filter(ch => ch.trim());
+  const missing = chars.filter(ch => !supported.has(ch));
+  document.getElementById('warning').textContent = missing.length
+    ? '収録外の文字　' + missing.slice(0, 30).join(' ') + (missing.length > 30 ? ' …' : '') : '';
+  const valid = chars.filter(ch => supported.has(ch));
+  letters.replaceChildren();
+  for (const ch of valid) {
+    const button = document.createElement('button');
+    button.textContent = ch;
+    button.onclick = () => zoom(ch);
+    letters.append(button);
+  }
+  document.querySelector('.zoom').hidden = !valid.length || !ready;
+  zoom(valid.includes(selected) ? selected : valid[0]);
+}
+function preset(i) {
+  field.value = examples[i];
+  selected = '';
+  render();
+}
+document.querySelectorAll('nav button').forEach((button, i) => button.onclick = () => preset(i));
+document.querySelector('.options').onchange = e =>
+  document.documentElement.style.setProperty('--size', e.target.value + 'px');
+field.oninput = render;
+preset(0);
+Promise.all(files.map(([name, bytes, url], i) => {
+  const file = document.querySelectorAll('.file')[i];
+  file.querySelector('strong').textContent = bytes.toLocaleString('ja-JP') + ' B';
+  file.querySelector('a').href = url;
+  const face = new FontFace(name, 'url(' + url + ')');
+  document.fonts.add(face);
+  return face.load();
+})).then(() => {
+  ready = true;
+  render();
+}).catch(() => { document.getElementById('error').hidden = false; });
+</script>
+</html>
