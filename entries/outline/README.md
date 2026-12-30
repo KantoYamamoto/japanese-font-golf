@@ -2,14 +2,14 @@
 
 ## みなも
 
-[BIZ UDゴシック Regular 1.051](https://github.com/googlefonts/morisawa-biz-ud-gothic/tree/18934af56b9c003ca58c54bffbf226848cb11032) の6,974字を使い、輪郭と送り幅を保ったまま、[基準版](../../reference/Base.woff2) の1,015,436 bytesから24,568 bytes（2.42%）削減しました。
+[BIZ UDゴシック Regular 1.051](https://github.com/googlefonts/morisawa-biz-ud-gothic/tree/18934af56b9c003ca58c54bffbf226848cb11032) の6,974字を使い、輪郭と送り幅を保ったまま、[基準版](../../reference/Base.woff2) の1,015.436 KBから24.568 KB（2.42%）削減しました。
 
 ### 圧縮方法
 
 - 字形をUnicode順に並べ、文字コードと字形の対応表を[最大64字ずつ](../../tools/block_cmap.py)に分けました。各区間で1から始まる小さな番号を繰り返し使えます。
 - 全字で左余白が輪郭の左端の座標と一致するので、WOFF2の標準機能を使って左余白を輪郭から復元します。
 
-[WOFF2（990,868 bytes）](Minamo.woff2) ・ [生成コード](../../tools/build_minamo.py) ・ [計測結果](../../README.md#計測結果)
+[WOFF2（990.868 KB）](Minamo.woff2) ・ [生成コード](../../tools/build_minamo.py) ・ [計測結果](../../README.md#計測結果)
 
 ### 再生成
 

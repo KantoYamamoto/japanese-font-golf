@@ -6,15 +6,17 @@
 
 ## 計測結果
 
+容量は1 KBを1,000バイトとして表示します。
+
 ### ドット可逆圧縮部門
 
-東雲12ドットの全画素と送り幅を保ちます。圧縮率の基準は、非圧縮のドットデータ（124,677 bytes）です。
+東雲12ドットの全画素と送り幅を保ちます。圧縮率の基準は、非圧縮のドットデータ（124.677 KB）です。
 
 [![ドット可逆圧縮部門の順位、書体見本、ファイルサイズと圧縮率](https://kantoyamamoto.github.io/japanese-font-golf/lossless.svg)](https://kantoyamamoto.github.io/japanese-font-golf/#lossless)
 
 ### アウトライン可逆圧縮部門
 
-BIZ UDゴシックの輪郭と送り幅を保ちます。圧縮率の基準は、横書き用の6,974字を収録した[基準版WOFF2](reference/Base.woff2)（1,015,436 bytes）です。
+BIZ UDゴシックの輪郭と送り幅を保ちます。圧縮率の基準は、横書き用の6,974字を収録した[基準版WOFF2](reference/Base.woff2)（1,015.436 KB）です。
 
 [![アウトライン可逆圧縮部門の順位、書体見本、ファイルサイズと圧縮率](https://kantoyamamoto.github.io/japanese-font-golf/outline.svg)](https://kantoyamamoto.github.io/japanese-font-golf/#outline)
 

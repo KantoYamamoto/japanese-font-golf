@@ -235,7 +235,7 @@ field.oninput = render;
 preset(0);
 Promise.all(files.map(([name, bytes, url], i) => {
   const file = document.querySelectorAll('.file')[i];
-  file.querySelector('strong').textContent = bytes.toLocaleString('ja-JP') + ' bytes';
+  file.querySelector('strong').textContent = (bytes / 1000).toFixed(3) + ' KB';
   file.querySelector('a').href = url;
   const face = new FontFace(name, 'url(' + url + ')');
   document.fonts.add(face);

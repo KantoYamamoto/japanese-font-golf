@@ -96,16 +96,17 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
   </div>
   <noscript>書体の比較にはJavaScriptを有効にしてください。</noscript>
   <section id="lossless">
-    <div class="row section-title"><h2>ドット可逆圧縮部門</h2><p class="note">圧縮率の基準は東雲12の白黒画像 <span>124,677 bytes</span></p></div>
+    <div class="row section-title"><h2>ドット可逆圧縮部門</h2><p class="note">圧縮率の基準は東雲12の白黒画像 <span>124.677 KB</span></p></div>
   </section>
   <section id="outline">
-    <div class="row section-title"><h2>アウトライン可逆圧縮部門</h2><p class="note">圧縮率の基準は<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/Base.woff2">BIZ UDゴシックの基準版</a> <span>1,015,436 bytes</span></p></div>
+    <div class="row section-title"><h2>アウトライン可逆圧縮部門</h2><p class="note">圧縮率の基準は<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/Base.woff2">BIZ UDゴシックの基準版</a> <span>1,015.436 KB</span></p></div>
   </section>
   <p class="note" style="margin-top:12px">BIZ UDゴシック © 2022 The BIZ UDGothic Project Authors ・ <a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/OFL.txt">SIL Open Font License 1.1</a></p>
   <section id="freestyle">
     <div class="row section-title"><h2>自由設計部門</h2><p class="note">元の書体は自由・作品名順（順位なし）</p></div>
   </section>
-  <p class="note" style="margin-top:12px">正答率は、固定の認識器が文脈なしで1字ずつ判定した結果です。人が文章を読むときの読みやすさとは異なります。<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/RULES.md#単字認識の正答率">計測方法</a></p>
+  <p class="note" style="margin-top:12px">1 KB = 1,000バイトです。順位と圧縮率はバイト単位で計算します。</p>
+  <p class="note">正答率は、固定の認識器が文脈なしで1字ずつ判定した結果です。人が文章を読むときの読みやすさとは異なります。<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/RULES.md#単字認識の正答率">計測方法</a></p>
 </main>
 <script>
 const entries = {{ENTRIES}};
@@ -114,7 +115,6 @@ const example = {{SAMPLE}};
 const field = document.getElementById('text');
 const warning = document.getElementById('warning');
 const loadAll = document.getElementById('load-all');
-const number = n => n.toLocaleString('ja-JP');
 
 function add(parent, tag, text = '', style = '') {
   const node = document.createElement(tag);
@@ -131,7 +131,7 @@ function show(entry, index) {
   if (entry.rank) add(title, 'span', entry.rank + '位', 'rank');
   add(title, 'span', entry.file.slice(0, -6));
   const file = add(header, 'div', '', 'row');
-  add(file, 'strong', number(entry.size) + ' bytes');
+  add(file, 'strong', entry.sizeLabel);
   const link = add(file, 'a', 'WOFF2を保存');
   link.href = entry.url;
   link.download = entry.file;

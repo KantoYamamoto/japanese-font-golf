@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from tools.fonts import make_font, serialize
+from tools.sizes import format_kb
 from entries.freestyle.design import redesign
 
 ROOT = Path(__file__).resolve().parent
@@ -25,7 +26,7 @@ def enter(category, family, glyphs):
         buf = serialize(make_font(glyphs, family, web), web)
         path = base.with_suffix('.woff2' if web else '.ttf')
         path.write_bytes(buf)
-        print(f'{path.name}  {len(buf):,} B', flush=True)
+        print(f'{path.name}  {format_kb(len(buf))}', flush=True)
     return buf
 
 

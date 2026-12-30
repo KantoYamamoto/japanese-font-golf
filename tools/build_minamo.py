@@ -11,6 +11,7 @@ from fontTools.ttLib.woff2 import WOFF2FlavorData
 from block_cmap import optimize_cmap
 from check import ROOT, read_reference
 from outline import compare_outlines
+from sizes import format_kb
 
 SOURCE_SHA256 = "7d2b48d84ef4e65c9f85bcf65fb1fb41c92b134be641fab6a7141d597c9a92b0"
 
@@ -74,7 +75,7 @@ def main():
                 compare_outlines(original, decoded, codes)
             path = args.output_dir / filename
             size = path.write_bytes(encoded.getvalue())
-            print(f"{path}  {size:,} bytes")
+            print(f"{path}  {format_kb(size)}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 """Check the README images and offline page without decoding any submitted font."""
 from base64 import b64encode
+import json
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
@@ -36,18 +38,22 @@ class SpecimenTest(TestCase):
             labels = list(ET.fromstring(image).itertext())
             self.assertIn(row["file"][:-6], labels)
             self.assertEqual("順位" in labels, row["category"] != "freestyle")
-            self.assertIn(f'{row["size"]:,} bytes', labels)
+            self.assertIn("0.015 KB", labels)
             self.assertIn(row["metric"].split("（")[0], labels)
             preview = outline_svg() if row["category"] == "outline" else svg(row["sample"])
             self.assertIn(preview, image)
             self.assertIn("data:image/svg+xml;base64," + b64encode(preview.encode()).decode(), html)
             self.assertNotIn("data:font", image)
-        self.assertIn("124,677 bytes", html)
-        self.assertIn("1,015,436 bytes", html)
+        self.assertIn("124.677 KB", html)
+        self.assertIn("1,015.436 KB", html)
         self.assertIn("reference/OFL.txt", html)
         self.assertIn('value="180"', html)
         self.assertNotIn("{{PREVIEW_WIDTH}}", html)
-        self.assertIn("number(entry.size) + ' bytes'", html)
+        entries = json.loads(re.search(r"const entries = (.*);", html)[1])
+        for entry in entries:
+            self.assertEqual(entry["size"], len(b"not a real font"))
+            self.assertEqual(entry["sizeLabel"], "0.015 KB")
+        self.assertIn("add(file, 'strong', entry.sizeLabel)", html)
         self.assertIn("data:font/woff2;base64," + b64encode(b"not a real font").decode(), html)
 
     def test_outline_preview_uses_curves_and_matches_dot_preview_size(self):

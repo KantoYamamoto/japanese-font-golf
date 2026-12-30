@@ -11,6 +11,7 @@ from fontTools.ttLib import TTFont, TTLibError
 from PIL import ImageFont
 
 from outline import BASE_BYTES, check_outlines
+from sizes import format_kb
 from submission import CATEGORIES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -133,7 +134,7 @@ def check(category, path, reference, *, check_ttf=False):
     tiles, correct = measure_entry(category, path, reference, check_ttf=check_ttf)
     size = path.stat().st_size
     result = metric(category, size, reference, correct)
-    print(f"{path.name}  {size:,} bytes")
+    print(f"{path.name}  {format_kb(size)}")
     if category == "freestyle":
         print(f"単字認識の正答率（参考）  {result}")
     else:
