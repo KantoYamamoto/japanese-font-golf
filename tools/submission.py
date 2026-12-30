@@ -8,8 +8,8 @@ import sys
 FORMATS = {
     "lossless": (".woff2",),
     "outline": (".woff2", ".wasm"),
-    "freestyle": (".woff2",),
     "embedded": (".bin",),
+    "freestyle": (".woff2",),
 }
 CATEGORIES = tuple(FORMATS)
 EXTENSIONS = {suffix for formats in FORMATS.values() for suffix in formats}

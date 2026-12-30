@@ -6,10 +6,10 @@
 <title>Japanese Font Golf | リーダーボード</title>
 <style>
 *{box-sizing:border-box}
-:root{--pine:#124b39;--rule:#c2d0c2;--sub:#51685e;--size:24px}
+:root{--pine:#124b39;--rule:#c2d0c2;--sub:#51685e;--size:24px;--controls-height:62px;scroll-padding-top:calc(var(--controls-height) + 12px)}
 body{margin:0;background:#f2f4e9;color:#142c24;font:15px/1.6 system-ui,"Hiragino Sans",sans-serif}
 main{max-width:1056px;margin:auto;padding:32px 24px}
-header,.row,.controls,.sizes{display:flex;align-items:center}
+header,.row,.copy,.settings,.sizes{display:flex;align-items:center}
 header{flex-wrap:wrap;gap:16px;color:var(--pine);margin-bottom:20px}
 svg{width:68px;flex:none}
 header a{margin-left:auto}
@@ -18,8 +18,8 @@ h1{font:bold clamp(24px,5vw,42px)/1.15 Georgia,serif;letter-spacing:-.035em}
 header p,.note,small,.stats{color:var(--sub);font-size:13px}
 .row{gap:4px 16px;flex-wrap:wrap;justify-content:space-between}
 .controls,section{background:#fffef8;border:1px solid var(--rule)}
-.controls{padding:16px 22px 20px;border-top:4px solid var(--pine);gap:24px}
-.copy{flex:1;min-width:0}
+.controls{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px;padding:10px 16px;border-top:3px solid var(--pine);box-shadow:0 3px 6px #124b3910}
+.copy,.settings{gap:10px;white-space:nowrap}
 label,.title{font-size:14px;font-weight:650}
 button,a{color:var(--pine);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 button{background:none;border:0;padding:4px 0}
@@ -27,17 +27,22 @@ a:hover,button:hover{color:#a23517}
 .load,#load-all{border:1px solid currentColor;padding:6px 12px;border-radius:3px;text-decoration:none}
 button:disabled{cursor:default;color:var(--sub)}
 .loading-options{margin-top:12px}
-textarea{display:block;resize:vertical;padding:8px 12px;font:16px/1.5 system-ui,sans-serif;color:inherit;border:1px solid #95ad9b;border-radius:3px;width:100%;margin-top:5px}
-.settings{width:348px;max-width:100%}
-.sizes{margin-top:8px}
+textarea{flex:1;min-width:0;min-height:38px;max-height:clamp(38px,20vh,120px);resize:vertical;padding:6px 10px;font:16px/24px system-ui,sans-serif;color:inherit;border:1px solid #95ad9b;border-radius:3px}
+.sizes{width:clamp(252px,29vw,300px)}
+.unit{font:600 13px ui-monospace,monospace;color:var(--sub)}
 .sizes label{position:relative;flex:1}
-.sizes span{display:block;background:white;border:1px solid #95ad9b;text-align:center;padding:10px 0;font:600 16px/1.4 ui-monospace,monospace}
+.sizes label+label{margin-left:-1px}
+.sizes span{display:block;background:white;border:1px solid #95ad9b;text-align:center;padding:7px 0;font:600 15px/22px ui-monospace,monospace}
+.sizes label:first-child span{border-radius:3px 0 0 3px}
+.sizes label:last-child span{border-radius:0 3px 3px 0}
+.sizes label:focus-within{z-index:1}
 input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 input:hover+span{background:#e3efd9}
 input:checked+span{color:white;background:var(--pine);border-color:var(--pine)}
 input:focus-visible+span,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #cf4b26;outline-offset:2px}
 #warning,.error{color:#a23517;overflow-wrap:anywhere;font-size:14px}
-#warning:not(:empty){margin-top:6px}
+#warning{grid-column:1/-1;font-size:13px}
+#warning:not(:empty){margin-top:5px}
 section{margin-top:22px}
 .section-title{padding:12px 22px;background:#e4eddc;color:var(--pine);border-bottom:1px solid var(--rule)}
 .section-title .note span{white-space:nowrap}
@@ -52,11 +57,20 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
 .specimen{margin-top:12px;border-top:1px dashed var(--rule);padding-top:14px;overflow-wrap:anywhere}
 .specimen img{width:calc(var(--size) * {{PREVIEW_WIDTH}} / 12);max-width:100%;height:auto}
 .sample{color:#11201a;white-space:pre-wrap;min-height:1.5em;font-size:var(--size);line-height:1.5;font-synthesis:none;font-kerning:none;text-autospace:no-autospace;text-spacing-trim:space-all}
+@media(max-width:860px){
+ .controls{column-gap:16px;padding-inline:10px}
+ .copy label,.title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+@media(max-width:640px){
+ :root{--controls-height:102px}
+ .controls{grid-template-columns:minmax(0,1fr);row-gap:6px;padding:8px}
+ .copy,.settings{gap:8px}
+ .sizes{width:auto;flex:1}
+ #warning:empty{display:none}
+}
 @media(max-width:720px){
  main{padding:18px 12px}
  header{gap:8px 10px;margin-bottom:14px}header a{margin-left:54px}svg{width:44px}
- .controls{display:block;padding:12px 14px 16px}
- .settings{margin-top:10px;width:100%}.sizes{margin-top:4px}
  .section-title,article{padding:12px 14px}section{margin-top:16px}
  h3{font-size:16px}strong{font-size:15px}
 }
@@ -75,13 +89,13 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
   </header>
   <div class="controls">
     <div class="copy">
-      <div class="row"><label for="text">比較する文章</label><button id="reset">例文に戻す</button></div>
-      <textarea id="text" rows="2" spellcheck="false" placeholder="読み込んだ書体で表示する文章を入力"></textarea>
-      <p id="warning" role="status"></p>
+      <label for="text">比較する文章</label>
+      <textarea id="text" rows="1" spellcheck="false" placeholder="比較する文章を入力"></textarea>
+      <button id="reset">例文に戻す</button>
     </div>
     <div class="settings">
-      <div class="title" id="size-label">表示サイズ（px）</div>
-      <div class="sizes" role="radiogroup" aria-labelledby="size-label">
+      <div class="title" id="size-label">表示サイズ</div>
+      <div class="sizes" role="radiogroup" aria-labelledby="size-label size-unit">
         <label><input type="radio" name="size" value="12"><span>12</span></label>
         <label><input type="radio" name="size" value="24" checked><span>24</span></label>
         <label><input type="radio" name="size" value="36"><span>36</span></label>
@@ -89,7 +103,9 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
         <label><input type="radio" name="size" value="96"><span>96</span></label>
         <label><input type="radio" name="size" value="180"><span>180</span></label>
       </div>
+      <span class="unit" id="size-unit">px</span>
     </div>
+    <p id="warning" role="status"></p>
   </div>
   <div class="row loading-options">
     <p class="note">見本は画像です。入力した文章を試すには、比較したい書体を読み込んでください。</p>
@@ -107,10 +123,6 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
     </div>
   </section>
   <p class="note" style="margin-top:12px">BIZ UDゴシック © 2022 The BIZ UDGothic Project Authors ・ <a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/OFL.txt">SIL Open Font License 1.1</a></p>
-  <section id="freestyle">
-    <div class="row section-title"><h2>自由設計部門</h2><p class="note">元の書体は自由・作品名順（順位なし）</p></div>
-  </section>
-  <p class="note" style="margin-top:12px">正答率は、固定の認識器が文脈なしで1字ずつ判定した結果です。人が文章を読むときの読みやすさとは異なります。<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/RULES.md#単字認識の正答率">計測方法</a></p>
   <section id="embedded">
     <div class="row section-title">
       <h2>組み込み可逆圧縮部門</h2>
@@ -119,6 +131,10 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
       <p class="note format-note">試し書きには、全画素と送り幅が一致する「そのまま12」を使います。提出されたBINはブラウザで実行しません。</p>
     </div>
   </section>
+  <section id="freestyle">
+    <div class="row section-title"><h2>自由設計部門</h2><p class="note">元の書体は自由・作品名順（順位なし）</p></div>
+  </section>
+  <p class="note" style="margin-top:12px">正答率は、固定の認識器が文脈なしで1字ずつ判定した結果です。人が文章を読むときの読みやすさとは異なります。<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/RULES.md#単字認識の正答率">計測方法</a></p>
   <p class="note" style="margin-top:12px">1 KB = 1,000バイト、1 KiB = 1,024バイトです。順位と圧縮率はバイト単位で計算します。</p>
 </main>
 <script>
@@ -130,6 +146,13 @@ const example = {{SAMPLE}};
 const field = document.getElementById('text');
 const warning = document.getElementById('warning');
 const loadAll = document.getElementById('load-all');
+
+// Keep section links and keyboard navigation clear of the sticky controls.
+if ('ResizeObserver' in window) {
+  new ResizeObserver(([{target}]) => {
+    document.documentElement.style.setProperty('--controls-height', target.offsetHeight + 'px');
+  }).observe(document.querySelector('.controls'));
+}
 
 function add(parent, tag, text = '', style = '') {
   const node = document.createElement(tag);
