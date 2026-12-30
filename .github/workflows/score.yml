@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   score:
-    name: フォントを自動計測
+    # The main branch requires this exact check name for all submission formats.
+    name: WOFF2 を自動計測
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
