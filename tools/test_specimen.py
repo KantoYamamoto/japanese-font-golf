@@ -32,8 +32,10 @@ class SpecimenTest(TestCase):
                 self.entry("freestyle", "Example", "85.25%（5,945 / 6,974字）")]
         build_page(self.site, self.entries, rows, {})
         self.assertEqual({f.name for f in self.site.iterdir()},
-                         {"index.html", "lossless.svg", "outline.svg", "freestyle.svg", "embedded.svg"})
+                         {"index.html", "lossless.svg", "outline.svg", "embedded.svg", "freestyle.svg"})
         html = (self.site / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'<section id="([^"]+)"', html),
+                         ["lossless", "outline", "embedded", "freestyle"])
         for row in rows:
             image = (self.site / f'{row["category"]}.svg').read_text(encoding="utf-8")
             labels = list(ET.fromstring(image).itertext())

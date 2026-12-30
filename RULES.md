@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | [ドット可逆圧縮](entries/lossless/) | 東雲12ドットの全画素と送り幅を維持 | `entries/lossless/MyFont.woff2` |
 | [アウトライン可逆圧縮](entries/outline/) | BIZ UDゴシックの輪郭と送り幅を維持 | `entries/outline/MyFont.woff2` または `entries/outline/MyFont.wasm` |
-| [自由設計](entries/freestyle/) | 元の書体や字形は自由。新規設計も可 | `entries/freestyle/MyFont.woff2` |
 | [組み込み可逆圧縮](entries/embedded/) | 東雲12ドットの全画素と送り幅を保ち、1字ずつ復元 | `entries/embedded/MyFont.bin` |
+| [自由設計](entries/freestyle/) | 元の書体や字形は自由。新規設計も可 | `entries/freestyle/MyFont.woff2` |
 
 容量は1 KBを1,000バイトとして小数第3位まで表示します。順位と圧縮率は実際のバイト数で計算します。
 
@@ -126,8 +126,8 @@ python3.11 -m venv .venv
 ```sh
 .venv/bin/python tools/check.py lossless entries/lossless/MyFont.woff2
 .venv/bin/python tools/check.py outline entries/outline/MyFont.woff2
-.venv/bin/python tools/check.py freestyle entries/freestyle/MyFont.woff2
 .venv/bin/python tools/check.py embedded entries/embedded/MyFont.bin
+.venv/bin/python tools/check.py freestyle entries/freestyle/MyFont.woff2
 ```
 
 独自形式の計測と同時に復元したフォントを保存するには、`--restore` で新しいファイル名を指定します。出力形式に合わせて `.ttf` または `.woff2` を使います。計測のみの場合は `--restore` 以降を省略できます。

@@ -20,12 +20,6 @@ BIZ UDゴシックの輪郭と送り幅を保ち、WOFF2と[独自形式（WASM�
 
 [![アウトライン可逆圧縮部門の順位、書体見本、ファイルサイズと圧縮率](https://kantoyamamoto.github.io/japanese-font-golf/outline.svg)](https://kantoyamamoto.github.io/japanese-font-golf/#outline)
 
-### 自由設計部門
-
-元の書体や字形は自由です。作品名順に掲載し、順位は付けません。単字認識の正答率は文脈を考慮しない参考値です。
-
-[![自由設計部門の書体見本、ファイルサイズと単字認識の正答率](https://kantoyamamoto.github.io/japanese-font-golf/freestyle.svg)](https://kantoyamamoto.github.io/japanese-font-golf/#freestyle)
-
 ### 組み込み可逆圧縮部門
 
 作業RAMを4 KiB（4,096バイト）以内に収め、Unicodeで指定した東雲12ドットの1字を復元します。全画素と送り幅を保ち、復元コードや索引を含むFlashの合計容量を競います。平均命令数は参考値です。
@@ -33,6 +27,12 @@ BIZ UDゴシックの輪郭と送り幅を保ち、WOFF2と[独自形式（WASM�
 [![組み込み可逆圧縮部門の順位、書体見本、Flash合計と平均命令数](https://kantoyamamoto.github.io/japanese-font-golf/embedded.svg)](https://kantoyamamoto.github.io/japanese-font-golf/#embedded)
 
 [組み込みの提出仕様](RULES.md#組み込み可逆圧縮部門) ・ [1字だけ復元する方法](entries/embedded/)
+
+### 自由設計部門
+
+元の書体や字形は自由です。作品名順に掲載し、順位は付けません。単字認識の正答率は文脈を考慮しない参考値です。
+
+[![自由設計部門の書体見本、ファイルサイズと単字認識の正答率](https://kantoyamamoto.github.io/japanese-font-golf/freestyle.svg)](https://kantoyamamoto.github.io/japanese-font-golf/#freestyle)
 
 [最新の計測結果と各作品のダウンロード](https://kantoyamamoto.github.io/japanese-font-golf/)
 
@@ -42,8 +42,8 @@ BIZ UDゴシックの輪郭と送り幅を保ち、WOFF2と[独自形式（WASM�
 | --- | --- | --- |
 | ドット可逆圧縮 | [`entries/lossless/`](entries/lossless/) | WOFF2 |
 | アウトライン可逆圧縮 | [`entries/outline/`](entries/outline/) | WOFF2 または WASM |
-| 自由設計 | [`entries/freestyle/`](entries/freestyle/) | WOFF2 |
 | 組み込み可逆圧縮 | [`entries/embedded/`](entries/embedded/) | BIN（Cortex-M0向け） |
+| 自由設計 | [`entries/freestyle/`](entries/freestyle/) | WOFF2 |
 
 1. リポジトリをフォークし、参加する部門のフォルダに1 MiB以下のファイルを1件だけ追加します。
 2. ほかのファイルは変更せず、このリポジトリの `main` にプルリクエストを送ります。組み込み部門では、指定した1字だけを取り出す方法を説明欄に書いてください。

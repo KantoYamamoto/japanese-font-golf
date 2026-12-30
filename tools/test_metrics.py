@@ -55,6 +55,11 @@ class MetricsTest(TestCase):
         self.assertIn("124.677 KB", markdown)
         self.assertIn("| 90.984 KB |", markdown)
 
+    def test_category_order_in_summary(self):
+        headings = [line[4:] for line in table([]).splitlines() if line.startswith("### ")]
+        self.assertEqual(headings, ["ドット可逆圧縮部門", "アウトライン可逆圧縮部門",
+                                    "組み込み可逆圧縮部門", "自由設計部門"])
+
     def test_independent_lossless_ranks(self):
         rows = [dict(category=category, file=name, size=size, rank=None,
                      metric=metric(category, size, self.reference, None))
@@ -70,7 +75,7 @@ class MetricsTest(TestCase):
         self.assertEqual(ordered[3]["metric"], "100.00%（0.00%減）")
         markdown = table(ordered)
         self.assertIn("ドット可逆圧縮部門", markdown)
-        outline = markdown.split("### アウトライン可逆圧縮部門")[1].split("### 自由設計部門")[0]
+        outline = markdown.split("### アウトライン可逆圧縮部門")[1].split("### ")[0]
         self.assertIn("1,015.436 KB", outline)
         self.assertIn("| 1 | `A` | WOFF2 | 990.868 KB | 97.58%（2.42%減） |", outline)
         self.assertNotIn("Dots", outline)
@@ -82,7 +87,7 @@ class MetricsTest(TestCase):
         ordered = standings(rows)
         self.assertEqual([r["file"] for r in ordered], ["A.woff2", "B.woff2"])
         self.assertTrue(all(r["rank"] is None for r in ordered))
-        freestyle = table(ordered).split("### 自由設計部門")[1].split("### 組み込み")[0]
+        freestyle = table(ordered).split("### 自由設計部門")[1].split("### ")[0]
         self.assertNotIn("| 順位 |", freestyle)
 
 
