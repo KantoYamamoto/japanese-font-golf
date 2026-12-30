@@ -1,4 +1,4 @@
-"""Validate a fork's entire merge diff before mounting any fonts."""
+"""Validate a fork's entire merge diff before mounting any entries."""
 from pathlib import Path
 import re
 import subprocess
@@ -8,9 +8,14 @@ import sys
 CATEGORIES = ("lossless", "outline", "freestyle")
 
 
+def valid_format(category, suffix):
+    return suffix == ".woff2" or (category == "outline" and suffix == ".wasm")
+
+
 def valid_entry(relative):
     return (len(relative.parts) == 2 and relative.parts[0] in CATEGORIES
-            and re.fullmatch(r"[\w .-]+\.woff2", relative.name) is not None)
+            and valid_format(relative.parts[0], relative.suffix)
+            and re.fullmatch(r"[\w .-]+", relative.stem) is not None)
 
 
 def single_addition(diff):
@@ -33,8 +38,8 @@ def main():
         "--no-ext-diff", "--no-textconv", base, "HEAD", "--",
     ])
     if not single_addition(changes):
-        raise SystemExit("提出用の PR では entries/lossless/、entries/outline/、entries/freestyle/ のいずれかに"
-                         "通常の .woff2 ファイルを1件だけ追加してください。")
+        raise SystemExit("部門のフォルダに .woff2 を1件だけ追加してください。"
+                         "アウトライン可逆圧縮部門では .wasm も提出できます。")
 
 
 if __name__ == "__main__":

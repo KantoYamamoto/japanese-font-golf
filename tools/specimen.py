@@ -91,6 +91,7 @@ def short_name(name, cells):
 def write_table(out, category, rows):
     """Stream one SVG for the README, with static paths and no font files."""
     ranked = category != "freestyle"
+    outline = category == "outline"
     name_x = 66 if ranked else 18
     height = 36 + max(1, len(rows)) * 64
     metric = "圧縮率" if ranked else "正答率（参考）"
@@ -106,13 +107,13 @@ def write_table(out, category, rows):
     out.write(
         f'<text x="{name_x}" y="24">作品</text>\n'
         '<text x="374" y="24" text-anchor="middle">書体見本</text>\n'
-        '<text x="674" y="24" text-anchor="end">WOFF2</text>\n'
+        f'<text x="674" y="24" text-anchor="end">{"容量" if outline else "WOFF2"}</text>\n'
         f'<text x="830" y="24" text-anchor="end">{metric}</text>\n</g>\n'
     )
     if not rows:
         out.write('<text x="424" y="74" text-anchor="middle">未登録</text>\n')
     for i, row in enumerate(rows):
-        name = row["file"].removesuffix(".woff2")
+        name = Path(row["file"]).stem
         label = short_name(name, 17 if ranked else 22)
         percent, _, detail = row["metric"].partition("（")
         out.write(f'<g transform="translate(0 {36 + 64*i})"><title>{escape(name)}</title>\n'
@@ -120,9 +121,12 @@ def write_table(out, category, rows):
         if ranked:
             out.write(f'<text x="31" y="38" text-anchor="middle" font-weight="bold" '
                       f'fill="#124b39">{escape(str(row["rank"]))}</text>\n')
+        out.write(f'<text x="{name_x}" y="{28 if outline else 38}" '
+                  f'font-family="monospace" font-weight="bold">{escape(label)}</text>\n')
+        if outline:
+            kind = "WASM（復元コード込み）" if row["file"].endswith(".wasm") else "WOFF2"
+            out.write(f'<text x="{name_x}" y="48" font-size="13" fill="#51685e">{kind}</text>\n')
         out.write(
-            f'<text x="{name_x}" y="38" font-family="monospace" font-weight="bold">'
-            f'{escape(label)}</text>\n'
             f'<g transform="translate(250 12)">{preview_svg(row)}</g>\n'
             '<g text-anchor="end" font-weight="bold">\n'
             f'<text x="674" y="38">{format_kb(row["size"])}</text>\n'
@@ -135,17 +139,30 @@ def write_table(out, category, rows):
 
 def build_page(destination, entries, rows, reference):
     fonts = []
+    outline_reference = None
     for row in rows:
-        data = (entries / row["category"] / row["file"]).read_bytes()
+        path = entries / row["category"] / row["file"]
+        data = b64encode(path.read_bytes()).decode("ascii")
         font = {k: v for k, v in row.items() if k != "sample"}
+        font["name"] = path.stem
         font["sizeLabel"] = format_kb(row["size"])
         preview = preview_svg(row).encode("utf-8")
         font["preview"] = "data:image/svg+xml;base64," + b64encode(preview).decode("ascii")
-        font["url"] = "data:font/woff2;base64," + b64encode(data).decode("ascii")
+        if path.suffix == ".wasm":
+            # Submitted programs are for download only. All verified outlines
+            # match the same font, so embed the trusted reference just once.
+            if outline_reference is None:
+                from outline import BASE
+
+                outline_reference = "data:font/woff2;base64," + b64encode(BASE.read_bytes()).decode("ascii")
+            font["wasm"] = "data:application/octet-stream;base64," + data
+        else:
+            font["url"] = "data:font/woff2;base64," + data
         fonts.append(font)
 
     template = Path(__file__).with_name("leaderboard.html").read_text(encoding="utf-8")
-    values = {"ENTRIES": fonts, "CHARS": "".join(map(chr, reference)),
+    values = {"ENTRIES": fonts, "OUTLINE_REFERENCE": outline_reference,
+              "CHARS": "".join(map(chr, reference)),
               "SAMPLE": SAMPLE, "PREVIEW_WIDTH": SAMPLE_WIDTH + 10}
     for key, value in values.items():
         payload = json.dumps(value, ensure_ascii=False).replace("<", r"\u003c")

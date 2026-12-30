@@ -1,6 +1,6 @@
 # Japanese Font Golf
 
-日本語6,974字を収録したWOFF2の容量を、3つの部門で比較します。GitHub Actionsが作品を自動で検査・計測します。
+日本語6,974字を収録したフォントの容量を、3つの部門で比較します。GitHub Actionsが作品を自動で検査・計測します。
 
 [**リーダーボードで好きな文章を試す**](https://kantoyamamoto.github.io/japanese-font-golf/) ・ [提出方法](#提出方法) ・ [ルール](RULES.md) ・ [計測履歴](https://github.com/KantoYamamoto/japanese-font-golf/actions)
 
@@ -16,7 +16,7 @@
 
 ### アウトライン可逆圧縮部門
 
-BIZ UDゴシックの輪郭と送り幅を保ちます。圧縮率の基準は、横書き用の6,974字を収録した[基準版WOFF2](reference/Base.woff2)（1,015.436 KB）です。
+BIZ UDゴシックの輪郭と送り幅を保ち、WOFF2と[独自形式（WASM）](RULES.md#独自形式の提出方法)を同じ順位表で比較します。独自形式は復元コードを含むファイル全体を計測します。圧縮率の基準は[基準版WOFF2](reference/Base.woff2)（1,015.436 KB）です。
 
 [![アウトライン可逆圧縮部門の順位、書体見本、ファイルサイズと圧縮率](https://kantoyamamoto.github.io/japanese-font-golf/outline.svg)](https://kantoyamamoto.github.io/japanese-font-golf/#outline)
 
@@ -36,13 +36,15 @@ BIZ UDゴシックの輪郭と送り幅を保ちます。圧縮率の基準は�
 | アウトライン可逆圧縮 | [`entries/outline/`](entries/outline/) |
 | 自由設計 | [`entries/freestyle/`](entries/freestyle/) |
 
-1. リポジトリをフォークし、参加する部門のフォルダに1 MiB以下の `.woff2` を1ファイルだけ追加します。
+1. リポジトリをフォークし、参加する部門のフォルダに1 MiB以下のファイルを1件だけ追加します。全ての部門で `.woff2` を受け付けます。アウトライン可逆圧縮部門では `.wasm` も選べます。
 2. ほかのファイルは変更せず、このリポジトリの `main` にプルリクエストを送ります。管理者が差分を確認して計測を承認します。
 3. [Actions](https://github.com/KantoYamamoto/japanese-font-golf/actions) で該当する実行を開き、**Summary** で結果を確認します。マージ後にリーダーボードと見本が更新されます。
 
 ## 書体の比較
 
 表を選ぶとリーダーボードが開きます。最初は「朝6時、芝に光る露。」の見本画像を表示します。「この書体を読み込む」または「全書体を読み込む」を選ぶと、好きな文章を12・24・36・48・96・180pxで比較できます。「永」や「の」を180pxで表示すると、ドットと曲線の違いが分かります。
+
+独自形式の「基準版で試す」では、輪郭と送り幅が一致する基準版を使います。提出されたWASMはブラウザで実行しません。[復元したフォントを手元で保存する方法](RULES.md#ローカルでの計測)も確認できます。
 
 初期2作品の[詳細見本のHTML](https://raw.githubusercontent.com/KantoYamamoto/japanese-font-golf/main/index.html) を保存してブラウザで開くと、1文字ずつドットの違いを拡大表示できます。
 

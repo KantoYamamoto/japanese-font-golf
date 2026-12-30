@@ -21,8 +21,9 @@ METRICS = {
 }
 
 
-def check_tables(reference, font):
-    if font.flavor != "woff2":
+def check_tables(reference, font, *, allow_ttf=False):
+    ttf = font.flavor is None and font.sfntVersion == "\x00\x01\x00\x00"
+    if font.flavor != "woff2" and not (allow_ttf and ttf):
         raise ValueError("Expected a WOFF2 file")
     tags = set(font.keys()) - {"GlyphOrder"}
     if REQUIRED - tags:
@@ -57,9 +58,9 @@ def outline(glyf, name):
     return coords, ends, bytes(flags), bounds
 
 
-def compare_outlines(reference, candidate, codes):
+def compare_outlines(reference, candidate, codes, *, allow_ttf=False):
     """The reference may be the full source TTF when rebuilding the subset."""
-    check_tables(reference, candidate)
+    check_tables(reference, candidate, allow_ttf=allow_ttf)
     src, dst = reference.getBestCmap(), candidate.getBestCmap()
     expected = set(codes)
     if not dst or dst.keys() != expected or not expected.issubset(src):
@@ -76,15 +77,15 @@ def compare_outlines(reference, candidate, codes):
             raise ValueError(f"Outline differs at U+{code:04X} {chr(code)}")
 
 
-def check_outlines(path, codes):
+def check_outlines(path, codes, *, allow_ttf=False):
     data = BASE.read_bytes()
     if len(data) != BASE_BYTES or sha256(data).hexdigest() != BASE_SHA256:
         raise ValueError("Base.woff2: the outline reference has changed")
     try:
-        with TTFont(BytesIO(data)) as reference, TTFont(path) as candidate:
+        with TTFont(BytesIO(data)) as reference, TTFont(path, checkChecksums=2 if allow_ttf else 0) as candidate:
             if reference.getBestCmap().keys() != set(codes):
                 raise ValueError("Reference character sets differ")
-            compare_outlines(reference, candidate, codes)
+            compare_outlines(reference, candidate, codes, allow_ttf=allow_ttf)
     except ValueError:
         raise
     except Exception as error:

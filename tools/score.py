@@ -1,4 +1,4 @@
-"""Measure all WOFF2 submissions. Build the public site and the Actions summary."""
+"""Measure all submissions. Build the public site and the Actions summary."""
 import argparse
 import json
 import os
@@ -19,14 +19,19 @@ ENTRY_TIMEOUT = 60
 def submissions(root):
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Expected a regular entries/ directory")
+    names = set()
     for path in sorted(root.rglob("*")):
         rel = path.relative_to(root)
         if path.is_symlink():
             raise ValueError(f"Symlinks are not submissions: {ascii(str(rel))}")
-        if path.suffix.lower() != ".woff2":
+        if path.suffix.lower() not in (".woff2", ".wasm"):
             continue
         if not valid_entry(rel) or not path.is_file():
-            raise ValueError(f"Expected entries/({'|'.join(CATEGORIES)})/Name.woff2: {ascii(str(rel))}")
+            raise ValueError(f"Invalid submission path: {ascii(str(rel))}")
+        key = (rel.parts[0], rel.stem)
+        if key in names:
+            raise ValueError(f"Duplicate work name in category: {ascii(str(rel))}")
+        names.add(key)
         yield rel.parts[0], path
 
 
@@ -58,9 +63,9 @@ def validate_sample(sample):
 
 
 def score_entry(category, path, reference):
-    from check import metric, woff2_size
+    from check import entry_size, metric
 
-    size = woff2_size(path)
+    size = entry_size(category, path)
     # A native decoder can block Python signal handlers. Enforce the deadline
     # in the parent and start a fresh, memory-limited process for each font.
     try:
@@ -110,18 +115,20 @@ def table(rows):
             headers = ["順位", "作品", "WOFF2", "圧縮率"]
         elif category == "outline":
             lines.extend(["", "### アウトライン可逆圧縮部門", "",
-                          f"圧縮率は、WOFF2のサイズをBIZ UDゴシックの基準版（{format_kb(BASE_BYTES)}）で割った値です。", ""])
-            headers = ["順位", "作品", "WOFF2", "圧縮率"]
+                          f"圧縮率は、提出ファイル全体の容量をBIZ UDゴシックの基準版（{format_kb(BASE_BYTES)}）で割った値です。", ""])
+            headers = ["順位", "作品", "形式", "容量", "圧縮率"]
         else:
             lines.extend(["", "### 自由設計部門", "", "元の書体は自由です。正答率は文脈を考慮しない参考値です。順位は付けず、作品名順に掲載します。", ""])
             headers = ["作品", "WOFF2", "単字認識の正答率（参考）"]
         lines.append("| " + " | ".join(headers) + " |")
-        lines.append("| " + " | ".join("---" if h == "作品" else "---:" for h in headers) + " |")
+        lines.append("| " + " | ".join("---" if h in ("作品", "形式") else "---:" for h in headers) + " |")
         entries = [r for r in rows if r["category"] == category]
         for row in entries:
             name = row["file"]
-            label = f"`{name[:-6]}`"
-            cells = [label, format_kb(row["size"])]
+            cells = [f"`{Path(name).stem}`"]
+            if category == "outline":
+                cells.append("WASM（復元コード込み）" if name.endswith(".wasm") else "WOFF2")
+            cells.append(format_kb(row["size"]))
             if category != "freestyle":
                 cells.insert(0, str(row["rank"]))
             cells.append(row["metric"])
