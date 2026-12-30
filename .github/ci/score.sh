@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Only the four generated files and the Markdown summary can leave the scorer.
+# Only the generated site files and Markdown summary can leave the scorer.
 set -euo pipefail
 
 entries="$PWD/entries"
@@ -9,7 +9,8 @@ fi
 output=$(mktemp -d "$RUNNER_TEMP/score.XXXXXXXX")
 mkdir -p "$RUNNER_TEMP/leaderboard"
 touch "$output/summary.md"
-for asset in index.html lossless.svg outline.svg freestyle.svg; do
+assets=(index.html lossless.svg outline.svg freestyle.svg embedded.svg)
+for asset in "${assets[@]}"; do
   touch "$RUNNER_TEMP/leaderboard/$asset"
 done
 
@@ -28,11 +29,12 @@ docker run --rm --init --user "$(id -u):$(id -g)" \
   -v "$RUNNER_TEMP/leaderboard/lossless.svg:/site/lossless.svg" \
   -v "$RUNNER_TEMP/leaderboard/outline.svg:/site/outline.svg" \
   -v "$RUNNER_TEMP/leaderboard/freestyle.svg:/site/freestyle.svg" \
+  -v "$RUNNER_TEMP/leaderboard/embedded.svg:/site/embedded.svg" \
   font-golf sh -ec '
     python -m unittest discover -s tools
     python tools/check.py
     python tools/score.py --site /site
   '
-for asset in index.html lossless.svg outline.svg freestyle.svg; do
+for asset in "${assets[@]}"; do
   test -s "$RUNNER_TEMP/leaderboard/$asset"
 done

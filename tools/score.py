@@ -6,11 +6,12 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import gettempdir
 
 from outline import BASE_BYTES
 from sizes import format_kb
 from specimen import SAMPLE_WIDTH, build_page
-from submission import CATEGORIES, valid_entry
+from submission import CATEGORIES, EXTENSIONS, valid_entry
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY_TIMEOUT = 60
@@ -24,7 +25,7 @@ def submissions(root):
         rel = path.relative_to(root)
         if path.is_symlink():
             raise ValueError(f"Symlinks are not submissions: {ascii(str(rel))}")
-        if path.suffix.lower() not in (".woff2", ".wasm"):
+        if path.suffix.lower() not in EXTENSIONS:
             continue
         if not valid_entry(rel) or not path.is_file():
             raise ValueError(f"Invalid submission path: {ascii(str(rel))}")
@@ -71,7 +72,8 @@ def score_entry(category, path, reference):
     try:
         result = subprocess.run(
             [sys.executable, str(ROOT / "tools/check.py"), "--json", category, str(path)],
-            env={"OPENBLAS_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1"},
+            env={"OPENBLAS_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1",
+                 "TMPDIR": gettempdir()},
             stdin=subprocess.DEVNULL, capture_output=True, timeout=ENTRY_TIMEOUT,
         )
     except subprocess.TimeoutExpired as error:
@@ -86,8 +88,16 @@ def score_entry(category, path, reference):
             raise ValueError("Unexpected outline preview")
     else:
         validate_sample(data["sample"])
-    return dict(category=category, file=path.name, size=size, rank=None,
-                metric=metric(category, size, reference, data["correct"]), sample=data["sample"])
+    row = dict(category=category, file=path.name, size=size, rank=None,
+               metric=metric(category, size, reference, data["correct"]), sample=data["sample"])
+    if category == "embedded":
+        from embedded import MAX_INSTRUCTIONS
+
+        instructions = data.get("instructions")
+        if type(instructions) is not int or not 1 <= instructions <= MAX_INSTRUCTIONS:
+            raise ValueError("Invalid instruction count")
+        row["instructions"] = instructions
+    return row
 
 
 def measure(root):
@@ -117,6 +127,10 @@ def table(rows):
             lines.extend(["", "### アウトライン可逆圧縮部門", "",
                           f"圧縮率は、提出ファイル全体の容量をBIZ UDゴシックの基準版（{format_kb(BASE_BYTES)}）で割った値です。", ""])
             headers = ["順位", "作品", "形式", "容量", "圧縮率"]
+        elif category == "embedded":
+            lines.extend(["", "### 組み込み可逆圧縮部門", "",
+                          "作業RAM上限は4 KiBです。復元コードを含むFlashの合計で順位を決めます。", ""])
+            headers = ["順位", "作品", "Flash", "圧縮率", "平均命令数/字（参考）"]
         else:
             lines.extend(["", "### 自由設計部門", "", "元の書体は自由です。正答率は文脈を考慮しない参考値です。順位は付けず、作品名順に掲載します。", ""])
             headers = ["作品", "WOFF2", "単字認識の正答率（参考）"]
@@ -132,6 +146,8 @@ def table(rows):
             if category != "freestyle":
                 cells.insert(0, str(row["rank"]))
             cells.append(row["metric"])
+            if category == "embedded":
+                cells.append(f"{row['instructions']:,}")
             lines.append("| " + " | ".join(cells) + " |")
         if not entries:
             lines.append("| " + " | ".join("未登録" if h == "作品" else "—" for h in headers) + " |")

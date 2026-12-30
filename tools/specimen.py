@@ -92,8 +92,10 @@ def write_table(out, category, rows):
     """Stream one SVG for the README, with static paths and no font files."""
     ranked = category != "freestyle"
     outline = category == "outline"
+    embedded = category == "embedded"
     name_x = 66 if ranked else 18
     height = 36 + max(1, len(rows)) * 64
+    size_heading = {"outline": "容量", "embedded": "Flash合計"}.get(category, "WOFF2")
     metric = "圧縮率" if ranked else "正答率（参考）"
     out.write(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="848" height="{height}" '
@@ -107,7 +109,7 @@ def write_table(out, category, rows):
     out.write(
         f'<text x="{name_x}" y="24">作品</text>\n'
         '<text x="374" y="24" text-anchor="middle">書体見本</text>\n'
-        f'<text x="674" y="24" text-anchor="end">{"容量" if outline else "WOFF2"}</text>\n'
+        f'<text x="674" y="24" text-anchor="end">{size_heading}</text>\n'
         f'<text x="830" y="24" text-anchor="end">{metric}</text>\n</g>\n'
     )
     if not rows:
@@ -121,11 +123,14 @@ def write_table(out, category, rows):
         if ranked:
             out.write(f'<text x="31" y="38" text-anchor="middle" font-weight="bold" '
                       f'fill="#124b39">{escape(str(row["rank"]))}</text>\n')
-        out.write(f'<text x="{name_x}" y="{28 if outline else 38}" '
+        out.write(f'<text x="{name_x}" y="{28 if outline or embedded else 38}" '
                   f'font-family="monospace" font-weight="bold">{escape(label)}</text>\n')
         if outline:
             kind = "WASM（復元コード込み）" if row["file"].endswith(".wasm") else "WOFF2"
             out.write(f'<text x="{name_x}" y="48" font-size="13" fill="#51685e">{kind}</text>\n')
+        if embedded:
+            out.write(f'<text x="{name_x}" y="48" font-size="13" fill="#51685e">'
+                      f'平均{row["instructions"]:,}命令/字（参考）</text>\n')
         out.write(
             f'<g transform="translate(250 12)">{preview_svg(row)}</g>\n'
             '<g text-anchor="end" font-weight="bold">\n'
@@ -135,6 +140,19 @@ def write_table(out, category, rows):
             f'{escape(detail.removesuffix("）"))}</text>\n</g>\n'
         )
     out.write('</svg>\n')
+
+
+def share_dot_reference(fonts):
+    """Mark the matching WOFF2 for reuse, or embed it separately in a BIN-only build."""
+    if not any("bin" in font for font in fonts):
+        return None
+    path = Path(__file__).resolve().parents[1] / "entries/lossless/Sonomama12.woff2"
+    url = "data:font/woff2;base64," + b64encode(path.read_bytes()).decode("ascii")
+    for font in fonts:
+        if font.get("url") == url:
+            font["dotReference"] = True
+            return None
+    return url
 
 
 def build_page(destination, entries, rows, reference):
@@ -148,7 +166,9 @@ def build_page(destination, entries, rows, reference):
         font["sizeLabel"] = format_kb(row["size"])
         preview = preview_svg(row).encode("utf-8")
         font["preview"] = "data:image/svg+xml;base64," + b64encode(preview).decode("ascii")
-        if path.suffix == ".wasm":
+        if path.suffix == ".bin":
+            font["bin"] = "data:application/octet-stream;base64," + data
+        elif path.suffix == ".wasm":
             # Submitted programs are for download only. All verified outlines
             # match the same font, so embed the trusted reference just once.
             if outline_reference is None:
@@ -160,8 +180,10 @@ def build_page(destination, entries, rows, reference):
             font["url"] = "data:font/woff2;base64," + data
         fonts.append(font)
 
+    dot_reference = share_dot_reference(fonts)
     template = Path(__file__).with_name("leaderboard.html").read_text(encoding="utf-8")
     values = {"ENTRIES": fonts, "OUTLINE_REFERENCE": outline_reference,
+              "DOT_REFERENCE": dot_reference,
               "CHARS": "".join(map(chr, reference)),
               "SAMPLE": SAMPLE, "PREVIEW_WIDTH": SAMPLE_WIDTH + 10}
     for key, value in values.items():

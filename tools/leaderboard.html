@@ -110,12 +110,21 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
   <section id="freestyle">
     <div class="row section-title"><h2>自由設計部門</h2><p class="note">元の書体は自由・作品名順（順位なし）</p></div>
   </section>
-  <p class="note" style="margin-top:12px">1 KB = 1,000バイトです。順位と圧縮率はバイト単位で計算します。</p>
-  <p class="note">正答率は、固定の認識器が文脈なしで1字ずつ判定した結果です。人が文章を読むときの読みやすさとは異なります。<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/RULES.md#単字認識の正答率">計測方法</a></p>
+  <p class="note" style="margin-top:12px">正答率は、固定の認識器が文脈なしで1字ずつ判定した結果です。人が文章を読むときの読みやすさとは異なります。<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/RULES.md#単字認識の正答率">計測方法</a></p>
+  <section id="embedded">
+    <div class="row section-title">
+      <h2>組み込み可逆圧縮部門</h2>
+      <p class="note">圧縮率の基準は東雲12の白黒画像 <span>124.677 KB</span></p>
+      <p class="note format-note">Unicodeで指定した1字だけを作業RAM 4 KiB以内で復元します。データと復元コードを含むFlashの合計容量が小さい順です。</p>
+      <p class="note format-note">試し書きには、全画素と送り幅が一致する「そのまま12」を使います。提出されたBINはブラウザで実行しません。</p>
+    </div>
+  </section>
+  <p class="note" style="margin-top:12px">1 KB = 1,000バイト、1 KiB = 1,024バイトです。順位と圧縮率はバイト単位で計算します。</p>
 </main>
 <script>
 const entries = {{ENTRIES}};
 const outlineReference = {{OUTLINE_REFERENCE}};
+const dotReference = entries.find(entry => entry.dotReference)?.url || {{DOT_REFERENCE}};
 const supported = new Set({{CHARS}});
 const example = {{SAMPLE}};
 const field = document.getElementById('text');
@@ -130,25 +139,34 @@ function add(parent, tag, text = '', style = '') {
   return node;
 }
 
+function displayOptions(entry) {
+  if (entry.bin) return {font: dotReference, save: 'BINを保存', load: 'そのまま12で試す'};
+  if (entry.wasm) return {font: outlineReference, save: 'WASMを保存', load: '基準版で試す'};
+  return {font: entry.url, save: 'WOFF2を保存', load: 'この書体を読み込む'};
+}
+
 function show(entry, index) {
+  const options = displayOptions(entry);
   const article = add(document.getElementById(entry.category), 'article');
   const header = add(article, 'div', '', 'row');
   const title = add(header, 'h3');
   if (entry.rank) add(title, 'span', entry.rank + '位', 'rank');
   add(title, 'span', entry.name);
   const file = add(header, 'div', '', 'row');
+  if (entry.bin) add(file, 'span', 'Flash合計', 'note');
   add(file, 'strong', entry.sizeLabel);
-  const link = add(file, 'a', entry.wasm ? 'WASMを保存' : 'WOFF2を保存');
-  link.href = entry.wasm || entry.url;
+  const link = add(file, 'a', options.save);
+  link.href = entry.bin || entry.wasm || entry.url;
   link.download = entry.file;
   const metric = entry.category === 'freestyle' ? '単字認識の正答率（参考）' : '圧縮率';
-  add(article, 'p', metric + '　' + entry.metric, 'stats');
+  const stats = add(article, 'p', metric + '　' + entry.metric, 'stats');
+  if (entry.bin) stats.append('　復元の平均命令数（参考）　' + entry.instructions.toLocaleString('ja-JP') + '命令/字');
   const box = add(article, 'div', '', 'specimen');
   const preview = add(box, 'div', '', 'row');
   const image = add(preview, 'img');
   image.src = entry.preview;
   image.alt = example;
-  const load = add(preview, 'button', entry.wasm ? '基準版で試す' : 'この書体を読み込む', 'load');
+  const load = add(preview, 'button', options.load, 'load');
   load.setAttribute('aria-label', load.textContent + '（' + entry.name + '）');
   const status = add(box, 'small');
   status.setAttribute('role', 'status');
@@ -159,8 +177,7 @@ function show(entry, index) {
     status.textContent = '書体を読み込んでいます';
     try {
       const family = 'Entry' + index;
-      const url = entry.url || outlineReference;
-      const face = new FontFace(family, 'url("' + url + '") format("woff2")');
+      const face = new FontFace(family, 'url("' + options.font + '") format("woff2")');
       document.fonts.add(await face.load());
       const sample = add(box, 'p', field.value.normalize('NFC'), 'sample');
       sample.style.fontFamily = family + ', sans-serif';
