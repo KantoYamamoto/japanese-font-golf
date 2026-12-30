@@ -72,7 +72,7 @@ class MetricsTest(TestCase):
         self.assertIn("ドット可逆圧縮部門", markdown)
         outline = markdown.split("### アウトライン可逆圧縮部門")[1].split("### 自由設計部門")[0]
         self.assertIn("1,015.436 KB", outline)
-        self.assertIn("| 1 | `A` | 990.868 KB | 97.58%（2.42%減） |", outline)
+        self.assertIn("| 1 | `A` | WOFF2 | 990.868 KB | 97.58%（2.42%減） |", outline)
         self.assertNotIn("Dots", outline)
 
     def test_freestyle_sorted_only_by_name(self):

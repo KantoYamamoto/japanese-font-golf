@@ -41,6 +41,7 @@ input:focus-visible+span,textarea:focus-visible,button:focus-visible,a:focus-vis
 section{margin-top:22px}
 .section-title{padding:12px 22px;background:#e4eddc;color:var(--pine);border-bottom:1px solid var(--rule)}
 .section-title .note span{white-space:nowrap}
+.format-note{flex-basis:100%}
 h2{font-size:17px}
 article,.empty{padding:16px 22px 20px}
 article+article{border-top:1px solid var(--rule)}
@@ -99,7 +100,11 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
     <div class="row section-title"><h2>ドット可逆圧縮部門</h2><p class="note">圧縮率の基準は東雲12の白黒画像 <span>124.677 KB</span></p></div>
   </section>
   <section id="outline">
-    <div class="row section-title"><h2>アウトライン可逆圧縮部門</h2><p class="note">圧縮率の基準は<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/Base.woff2">BIZ UDゴシックの基準版</a> <span>1,015.436 KB</span></p></div>
+    <div class="row section-title">
+      <h2>アウトライン可逆圧縮部門</h2>
+      <p class="note">圧縮率の基準は<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/Base.woff2">BIZ UDゴシックの基準版</a> <span>1,015.436 KB</span></p>
+      <p class="note format-note">独自形式（WASM）は復元コード込みで計測します。WASMの試し書きには、輪郭と送り幅の一致を確認した基準版を使います。</p>
+    </div>
   </section>
   <p class="note" style="margin-top:12px">BIZ UDゴシック © 2022 The BIZ UDGothic Project Authors ・ <a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/OFL.txt">SIL Open Font License 1.1</a></p>
   <section id="freestyle">
@@ -110,6 +115,7 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
 </main>
 <script>
 const entries = {{ENTRIES}};
+const outlineReference = {{OUTLINE_REFERENCE}};
 const supported = new Set({{CHARS}});
 const example = {{SAMPLE}};
 const field = document.getElementById('text');
@@ -129,11 +135,11 @@ function show(entry, index) {
   const header = add(article, 'div', '', 'row');
   const title = add(header, 'h3');
   if (entry.rank) add(title, 'span', entry.rank + '位', 'rank');
-  add(title, 'span', entry.file.slice(0, -6));
+  add(title, 'span', entry.name);
   const file = add(header, 'div', '', 'row');
   add(file, 'strong', entry.sizeLabel);
-  const link = add(file, 'a', 'WOFF2を保存');
-  link.href = entry.url;
+  const link = add(file, 'a', entry.wasm ? 'WASMを保存' : 'WOFF2を保存');
+  link.href = entry.wasm || entry.url;
   link.download = entry.file;
   const metric = entry.category === 'freestyle' ? '単字認識の正答率（参考）' : '圧縮率';
   add(article, 'p', metric + '　' + entry.metric, 'stats');
@@ -142,8 +148,8 @@ function show(entry, index) {
   const image = add(preview, 'img');
   image.src = entry.preview;
   image.alt = example;
-  const load = add(preview, 'button', 'この書体を読み込む', 'load');
-  load.setAttribute('aria-label', load.textContent + '（' + entry.file.slice(0, -6) + '）');
+  const load = add(preview, 'button', entry.wasm ? '基準版で試す' : 'この書体を読み込む', 'load');
+  load.setAttribute('aria-label', load.textContent + '（' + entry.name + '）');
   const status = add(box, 'small');
   status.setAttribute('role', 'status');
   load.onclick = async () => {
@@ -153,7 +159,8 @@ function show(entry, index) {
     status.textContent = '書体を読み込んでいます';
     try {
       const family = 'Entry' + index;
-      const face = new FontFace(family, 'url("' + entry.url + '") format("woff2")');
+      const url = entry.url || outlineReference;
+      const face = new FontFace(family, 'url("' + url + '") format("woff2")');
       document.fonts.add(await face.load());
       const sample = add(box, 'p', field.value.normalize('NFC'), 'sample');
       sample.style.fontFamily = family + ', sans-serif';

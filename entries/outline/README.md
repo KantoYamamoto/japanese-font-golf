@@ -1,5 +1,15 @@
 # アウトライン可逆圧縮部門
 
+WOFF2と、圧縮データ・復元コードを1ファイルに収めたWASMを[同じ基準](../../RULES.md#アウトライン可逆圧縮部門)で計測します。
+
+## MinamoMNM（独自形式）
+
+[みなも](#みなも)の6,974字を **676.995 KB** のWASMにまとめました。復元コード、文字対応表、ライセンスを含む容量です。基準版から33.33%、みなものWOFF2から31.68%削減しています。
+
+点の移動方向や曲線の制御点が似ている区間を、すでに復元した輪郭の中から探します。線の長さや傾きから次の点を予測し、予測と実際の位置の差も記録します。全543,087点を元の順序と座標で復元します。
+
+[生成コード](../../tools/minamo_mnm/) ・ [復元方法と再生成手順](../../tools/minamo_mnm/README.md)
+
 ## みなも
 
 [BIZ UDゴシック Regular 1.051](https://github.com/googlefonts/morisawa-biz-ud-gothic/tree/18934af56b9c003ca58c54bffbf226848cb11032) の6,974字を使い、輪郭と送り幅を保ったまま、[基準版](../../reference/Base.woff2) の1,015.436 KBから24.568 KB（2.42%）削減しました。
@@ -26,6 +36,6 @@ curl -fL https://raw.githubusercontent.com/googlefonts/morisawa-biz-ud-gothic/18
 
 ### ライセンス
 
-基準版とみなもはBIZ UDゴシックを改変した書体です。両書体に [SIL Open Font License 1.1](../../reference/OFL.txt) が適用されます。
+基準版、みなも、MinamoMNMはBIZ UDゴシックを改変した書体です。これらの書体に [SIL Open Font License 1.1](../../reference/OFL.txt) が適用されます。
 
 Copyright 2022 [The BIZ UDGothic Project Authors](https://github.com/googlefonts/morisawa-biz-ud-gothic)

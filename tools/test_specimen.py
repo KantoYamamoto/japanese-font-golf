@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from xml.etree import ElementTree as ET
 
+from outline import BASE
 from specimen import build_page, outline_svg, svg
 
 
@@ -17,10 +18,10 @@ class SpecimenTest(TestCase):
         self.site = Path(temp.name) / "site"
         self.entries = Path(temp.name) / "entries"
 
-    def entry(self, category, name, metric):
-        path = self.entries / category / f"{name}.woff2"
+    def entry(self, category, name, metric, suffix=".woff2"):
+        path = self.entries / category / (name + suffix)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"not a real font")
+        path.write_bytes(b"download only" if suffix == ".wasm" else b"not a real font")
         return dict(category=category, file=path.name, size=path.stat().st_size,
                     rank=None if category == "freestyle" else 1,
                     metric=metric, sample=None if category == "outline" else ["a"] * 12)
@@ -36,7 +37,7 @@ class SpecimenTest(TestCase):
         for row in rows:
             image = (self.site / f'{row["category"]}.svg').read_text(encoding="utf-8")
             labels = list(ET.fromstring(image).itertext())
-            self.assertIn(row["file"][:-6], labels)
+            self.assertIn(Path(row["file"]).stem, labels)
             self.assertEqual("順位" in labels, row["category"] != "freestyle")
             self.assertIn("0.015 KB", labels)
             self.assertIn(row["metric"].split("（")[0], labels)
@@ -55,6 +56,35 @@ class SpecimenTest(TestCase):
             self.assertEqual(entry["sizeLabel"], "0.015 KB")
         self.assertIn("add(file, 'strong', entry.sizeLabel)", html)
         self.assertIn("data:font/woff2;base64," + b64encode(b"not a real font").decode(), html)
+        self.assertIn("const outlineReference = null;", html)
+
+    def test_wasm_download_and_shared_reference_preview(self):
+        rows = [self.entry("outline", "みなも.2", "66.00%（34.00%減）", ".wasm"),
+                self.entry("outline", "Archive", "66.00%（34.00%減）", ".wasm"),
+                self.entry("outline", "Smooth", "97.58%（2.42%減）")]
+        build_page(self.site, self.entries, rows, {})
+        html = (self.site / "index.html").read_text(encoding="utf-8")
+        entries = json.loads(re.search(r"const entries = (.*);", html)[1])
+        base = "data:font/woff2;base64," + b64encode(BASE.read_bytes()).decode()
+        self.assertEqual(html.count(base), 1)
+        self.assertIn(f'const outlineReference = "{base}";', html)
+        self.assertEqual(entries[0]["name"], "みなも.2")
+        for entry in entries[:2]:
+            self.assertEqual(entry["sizeLabel"], "0.013 KB")
+            self.assertEqual(entry["wasm"], "data:application/octet-stream;base64,"
+                             + b64encode(b"download only").decode())
+            self.assertNotIn("url", entry)
+        self.assertNotIn("wasm", entries[2])
+        self.assertTrue(entries[2]["url"].startswith("data:font/woff2;base64,"))
+        self.assertNotIn("WebAssembly.", html)
+        self.assertIn("基準版で試す", html)
+        self.assertIn("WASMを保存", html)
+
+        labels = list(ET.parse(self.site / "outline.svg").getroot().itertext())
+        self.assertIn("みなも.2", labels)
+        self.assertIn("容量", labels)
+        self.assertEqual(labels.count("WASM（復元コード込み）"), 2)
+        self.assertEqual(labels.count("WOFF2"), 1)
 
     def test_outline_preview_uses_curves_and_matches_dot_preview_size(self):
         preview = ET.fromstring(outline_svg())

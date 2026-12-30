@@ -15,7 +15,8 @@ def lock(requirement):
         candidates = [f for f in files if f["packagetype"] == "sdist"]
         options = " --config-settings=jpeg=disable --config-settings=freetype=enable"
     else:
-        candidates = [f for f in files if "-cp311-cp311-manylinux" in f["filename"]
+        tags = ("-cp311-cp311-manylinux", "-py3-none-manylinux")
+        candidates = [f for f in files if any(tag in f["filename"] for tag in tags)
                       and f["filename"].endswith("_x86_64.whl")]
     if len(candidates) != 1 or candidates[0]["yanked"]:
         raise ValueError(f"Check the available distributions for {requirement}")

@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   score:
+    # The main branch requires this exact check name for all submission formats.
     name: WOFF2 を自動計測
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -32,7 +33,7 @@ jobs:
           sparse-checkout: /entries/
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: PR 全体の差分が WOFF2 の新規追加1件か確認
+      - name: PR 全体の差分が提出ファイルの新規追加1件か確認
         if: env.FORK_PR == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

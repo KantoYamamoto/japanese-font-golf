@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, main, skipUnless
 from unittest.mock import patch
 
-from check import MAX_WOFF2_BYTES, WORKER_MEMORY, check, metric, woff2_size
+from check import MAX_ENTRY_BYTES, WORKER_MEMORY, check, metric, entry_size
 from score import ENTRY_TIMEOUT, score_entry, validate_sample
 
 
@@ -19,9 +19,9 @@ class SubmissionLimitsTest(TestCase):
 
     def test_oversize_rejected_before_parsing(self):
         with self.path.open("wb") as stream:
-            stream.truncate(MAX_WOFF2_BYTES)
-            self.assertEqual(woff2_size(self.path), MAX_WOFF2_BYTES)
-            stream.truncate(MAX_WOFF2_BYTES + 1)
+            stream.truncate(MAX_ENTRY_BYTES)
+            self.assertEqual(entry_size("outline", self.path), MAX_ENTRY_BYTES)
+            stream.truncate(MAX_ENTRY_BYTES + 1)
         with patch("check.rasterize") as parse, patch("score.subprocess.run") as run:
             for operation in (check, score_entry):
                 with self.assertRaisesRegex(ValueError, "1 MiB"):
@@ -33,11 +33,11 @@ class SubmissionLimitsTest(TestCase):
         link = self.path.with_name("Link.woff2")
         link.symlink_to(self.path)
         with self.assertRaisesRegex(ValueError, "regular"):
-            woff2_size(link)
+            entry_size("outline", link)
         self.path.unlink()
         self.path.mkdir()
         with self.assertRaisesRegex(ValueError, "regular"):
-            woff2_size(self.path)
+            entry_size("outline", self.path)
 
     def test_worker_deadline(self):
         with patch("score.subprocess.run", side_effect=subprocess.TimeoutExpired("check", 1)) as run:

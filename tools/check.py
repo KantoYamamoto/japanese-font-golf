@@ -12,12 +12,12 @@ from PIL import ImageFont
 
 from outline import BASE_BYTES, check_outlines
 from sizes import format_kb
-from submission import CATEGORIES
+from submission import CATEGORIES, valid_format
 
 ROOT = Path(__file__).resolve().parents[1]
 HEIGHT = 12
 BASELINE = 10
-MAX_WOFF2_BYTES = 1024 * 1024
+MAX_ENTRY_BYTES = 1024 * 1024
 WORKER_MEMORY = 1024 * 1024 * 1024
 REFERENCE_SHA256 = "29b7b1dc493ae40710c5de171b4be074a2366a5566771804a2c7f96bc85e76df"
 
@@ -101,17 +101,31 @@ def metric(category, size, codes, correct):
     raise ValueError("Invalid recognition count")
 
 
-def woff2_size(path):
+def entry_size(category, path):
     info = path.lstat()
-    if path.suffix != ".woff2" or not stat.S_ISREG(info.st_mode):
-        raise ValueError(f"{path.name}: expected a regular .woff2 file")
-    if info.st_size > MAX_WOFF2_BYTES:
-        raise ValueError(f"{path.name}: WOFF2 exceeds 1 MiB ({MAX_WOFF2_BYTES:,} bytes)")
+    if not valid_format(category, path.suffix) or not stat.S_ISREG(info.st_mode):
+        raise ValueError(f"{path.name}: expected a regular file supported by {category}")
+    if info.st_size > MAX_ENTRY_BYTES:
+        raise ValueError(f"{path.name}: submission exceeds 1 MiB ({MAX_ENTRY_BYTES:,} bytes)")
     return info.st_size
 
 
-def measure_entry(category, path, reference, *, check_ttf=False):
-    woff2_size(path)
+def measure_entry(category, path, reference, *, check_ttf=False, restore=None):
+    entry_size(category, path)
+    if path.suffix == ".wasm":
+        from decoder import decode_module
+
+        font = decode_module(path.read_bytes())
+        check_outlines(BytesIO(font), reference, allow_ttf=True)
+        if restore is not None:
+            suffix = ".woff2" if font.startswith(b"wOF2") else ".ttf"
+            if restore.suffix != suffix:
+                raise ValueError(f"Use a {suffix} path for this decoder")
+            with restore.open("xb") as output:
+                output.write(font)
+        return None, None
+    if restore is not None:
+        raise ValueError("--restore requires an outline .wasm file")
     if category == "outline":
         check_outlines(path, reference)
         return None, None
@@ -130,8 +144,8 @@ def measure_entry(category, path, reference, *, check_ttf=False):
     return tiles, None
 
 
-def check(category, path, reference, *, check_ttf=False):
-    tiles, correct = measure_entry(category, path, reference, check_ttf=check_ttf)
+def check(category, path, reference, *, check_ttf=False, restore=None):
+    tiles, correct = measure_entry(category, path, reference, check_ttf=check_ttf, restore=restore)
     size = path.stat().st_size
     result = metric(category, size, reference, correct)
     print(f"{path.name}  {format_kb(size)}")
@@ -156,9 +170,12 @@ def main():
     parser.add_argument("category", nargs="?", choices=CATEGORIES)
     parser.add_argument("path", nargs="?", type=Path)
     parser.add_argument("--json", action="store_true", help="return the count and sample for one entry")
+    parser.add_argument("--restore", type=Path, help="save the verified font from an outline .wasm")
     args = parser.parse_args()
+    if args.restore and (args.json or args.category != "outline"):
+        parser.error("--restore is only available for an outline .wasm")
     if (args.category or args.json) and not args.path:
-        parser.error("supply a .woff2 path after the category")
+        parser.error("supply a submission path after the category")
     reference = read_reference(ROOT / "reference/shinonome12.txt")
     if args.json:
         from specimen import sample_rows
@@ -166,7 +183,9 @@ def main():
         tiles, correct = measure_entry(args.category, args.path, reference)
         print(json.dumps({"correct": correct, "sample": sample_rows(tiles) if tiles is not None else None}))
     elif args.path:
-        check(args.category, args.path, reference)
+        if args.path.suffix == ".wasm":
+            limit_worker_memory()
+        check(args.category, args.path, reference, restore=args.restore)
     else:
         for category, name in [("lossless", "Sonomama12"), ("freestyle", "Tsumetsume12")]:
             check(category, ROOT / "entries" / category / f"{name}.woff2", reference, check_ttf=True)
