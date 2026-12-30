@@ -21,7 +21,7 @@ class SpecimenTest(TestCase):
     def entry(self, category, name, metric, suffix=".woff2"):
         path = self.entries / category / (name + suffix)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"download only" if suffix == ".wasm" else b"not a real font")
+        path.write_bytes(b"not a real font" if suffix == ".woff2" else b"download only")
         return dict(category=category, file=path.name, size=path.stat().st_size,
                     rank=None if category == "freestyle" else 1,
                     metric=metric, sample=None if category == "outline" else ["a"] * 12)
@@ -32,7 +32,7 @@ class SpecimenTest(TestCase):
                 self.entry("freestyle", "Example", "85.25%（5,945 / 6,974字）")]
         build_page(self.site, self.entries, rows, {})
         self.assertEqual({f.name for f in self.site.iterdir()},
-                         {"index.html", "lossless.svg", "outline.svg", "freestyle.svg"})
+                         {"index.html", "lossless.svg", "outline.svg", "freestyle.svg", "embedded.svg"})
         html = (self.site / "index.html").read_text(encoding="utf-8")
         for row in rows:
             image = (self.site / f'{row["category"]}.svg').read_text(encoding="utf-8")
@@ -86,6 +86,35 @@ class SpecimenTest(TestCase):
         self.assertEqual(labels.count("WASM（復元コード込み）"), 2)
         self.assertEqual(labels.count("WOFF2"), 1)
 
+    def test_embedded_flash_score_and_reference_only_preview(self):
+        row = self.entry("embedded", "Koyomi12", "74.50%（25.50%減）", ".bin")
+        row["instructions"] = 12345
+        base = Path(__file__).resolve().parents[1] / "entries/lossless/Sonomama12.woff2"
+        url = "data:font/woff2;base64," + b64encode(base.read_bytes()).decode()
+        dot = self.entry("lossless", "Sonomama12", "85.93%（14.07%減）")
+        (self.entries / "lossless" / dot["file"]).write_bytes(base.read_bytes())
+        for rows in ([row], [dot, row]):
+            build_page(self.site, self.entries, rows, {})
+            html = (self.site / "index.html").read_text(encoding="utf-8")
+            entries = json.loads(re.search(r"const entries = (.*);", html)[1])
+            self.assertEqual(html.count(url), 1)
+            if len(rows) > 1:
+                self.assertTrue(entries[0]["dotReference"])
+            program = entries[-1]
+            self.assertNotIn("url", program)
+            self.assertEqual(program["bin"], "data:application/octet-stream;base64,"
+                             + b64encode(b"download only").decode())
+            self.assertEqual(program["instructions"], 12345)
+            self.assertIn('id="embedded"', html)
+            self.assertIn("そのまま12で試す", html)
+            self.assertIn("BINを保存", html)
+            self.assertIn("4 KiB", html)
+        labels = list(ET.parse(self.site / "embedded.svg").getroot().itertext())
+        for label in ("順位", "1", "Koyomi12", "Flash合計", "0.013 KB", "74.50%",
+                      "平均12,345命令/字（参考）"):
+            self.assertIn(label, labels)
+        self.assertIn(svg(row["sample"]), (self.site / "embedded.svg").read_text(encoding="utf-8"))
+
     def test_outline_preview_uses_curves_and_matches_dot_preview_size(self):
         preview = ET.fromstring(outline_svg())
         self.assertEqual(preview.attrib, ET.fromstring(svg(["0"] * 12)).attrib)
@@ -97,7 +126,7 @@ class SpecimenTest(TestCase):
         name = "長い名前" * 12
         row = self.entry("freestyle", name, "10%（<test>&）")
         build_page(self.site, self.entries, [row], {})
-        for category in ("lossless", "outline"):
+        for category in ("lossless", "outline", "embedded"):
             empty = ET.parse(self.site / f"{category}.svg")
             self.assertIn("未登録", list(empty.getroot().itertext()))
         table = ET.parse(self.site / "freestyle.svg")

@@ -5,15 +5,22 @@ import subprocess
 import sys
 
 
-CATEGORIES = ("lossless", "outline", "freestyle")
+FORMATS = {
+    "lossless": (".woff2",),
+    "outline": (".woff2", ".wasm"),
+    "freestyle": (".woff2",),
+    "embedded": (".bin",),
+}
+CATEGORIES = tuple(FORMATS)
+EXTENSIONS = {suffix for formats in FORMATS.values() for suffix in formats}
 
 
 def valid_format(category, suffix):
-    return suffix == ".woff2" or (category == "outline" and suffix == ".wasm")
+    return suffix in FORMATS.get(category, ())
 
 
 def valid_entry(relative):
-    return (len(relative.parts) == 2 and relative.parts[0] in CATEGORIES
+    return (len(relative.parts) == 2
             and valid_format(relative.parts[0], relative.suffix)
             and re.fullmatch(r"[\w .-]+", relative.stem) is not None)
 
@@ -38,8 +45,8 @@ def main():
         "--no-ext-diff", "--no-textconv", base, "HEAD", "--",
     ])
     if not single_addition(changes):
-        raise SystemExit("部門のフォルダに .woff2 を1件だけ追加してください。"
-                         "アウトライン可逆圧縮部門では .wasm も提出できます。")
+        raise SystemExit("部門に対応するファイルを1件だけ追加してください。"
+                         "組み込みは .bin、アウトラインは .woff2 または .wasm、ほかは .woff2 です。")
 
 
 if __name__ == "__main__":

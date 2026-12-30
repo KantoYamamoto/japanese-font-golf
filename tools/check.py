@@ -1,4 +1,5 @@
-"""Check the bundled entries, or try a new WOFF2 against the same reference."""
+"""Check the bundled entries, or try a submission against the same reference."""
+from dataclasses import dataclass
 import argparse
 from hashlib import sha256
 from io import BytesIO
@@ -92,7 +93,7 @@ def ratio_label(size, base):
 
 
 def metric(category, size, codes, correct):
-    if category == "lossless" and correct is None:
+    if category in ("lossless", "embedded") and correct is None:
         return compression(size, codes)
     if category == "outline" and correct is None:
         return ratio_label(size, BASE_BYTES)
@@ -110,6 +111,13 @@ def entry_size(category, path):
     return info.st_size
 
 
+@dataclass
+class Measurement:
+    tiles: dict | None = None
+    correct: int | None = None
+    instructions: int | None = None
+
+
 def measure_entry(category, path, reference, *, check_ttf=False, restore=None):
     entry_size(category, path)
     if path.suffix == ".wasm":
@@ -123,12 +131,17 @@ def measure_entry(category, path, reference, *, check_ttf=False, restore=None):
                 raise ValueError(f"Use a {suffix} path for this decoder")
             with restore.open("xb") as output:
                 output.write(font)
-        return None, None
+        return Measurement()
     if restore is not None:
         raise ValueError("--restore requires an outline .wasm file")
     if category == "outline":
         check_outlines(path, reference)
-        return None, None
+        return Measurement()
+    if category == "embedded":
+        from embedded import check_embedded
+
+        instructions = check_embedded(path.read_bytes(), reference)
+        return Measurement(tiles=reference, instructions=instructions)
     tiles = rasterize(path, reference)
     if check_ttf:
         ttf = rasterize(path.with_suffix(".ttf"), reference)
@@ -137,24 +150,26 @@ def measure_entry(category, path, reference, *, check_ttf=False, restore=None):
                 raise ValueError(f"{path.name}: TTF and WOFF2 differ at U+{code:04X}")
     if category == "freestyle":
         from recognize import count_correct
-        return tiles, count_correct(tiles)
+        return Measurement(tiles=tiles, correct=count_correct(tiles))
     for code, bits in tiles.items():
         if bits != reference[code]:
             raise ValueError(f"Lossless: bitmap differs at U+{code:04X} {chr(code)}")
-    return tiles, None
+    return Measurement(tiles=tiles)
 
 
 def check(category, path, reference, *, check_ttf=False, restore=None):
-    tiles, correct = measure_entry(category, path, reference, check_ttf=check_ttf, restore=restore)
+    data = measure_entry(category, path, reference, check_ttf=check_ttf, restore=restore)
     size = path.stat().st_size
-    result = metric(category, size, reference, correct)
+    result = metric(category, size, reference, data.correct)
     print(f"{path.name}  {format_kb(size)}")
     if category == "freestyle":
         print(f"単字認識の正答率（参考）  {result}")
     else:
         print(f"Lossless: all {len(reference):,} characters match")
         print(f"圧縮率  {result}")
-    return tiles, result
+    if data.instructions is not None:
+        print(f"Flash  {format_kb(size)}  /  作業RAM上限  4 KiB  /  平均 {data.instructions:,} 命令/字（参考）")
+    return data.tiles, result
 
 
 def limit_worker_memory():
@@ -180,10 +195,11 @@ def main():
     if args.json:
         from specimen import sample_rows
         limit_worker_memory()
-        tiles, correct = measure_entry(args.category, args.path, reference)
-        print(json.dumps({"correct": correct, "sample": sample_rows(tiles) if tiles is not None else None}))
+        data = measure_entry(args.category, args.path, reference)
+        sample = sample_rows(data.tiles) if data.tiles is not None else None
+        print(json.dumps({"correct": data.correct, "sample": sample, "instructions": data.instructions}))
     elif args.path:
-        if args.path.suffix == ".wasm":
+        if args.path.suffix in (".wasm", ".bin"):
             limit_worker_memory()
         check(args.category, args.path, reference, restore=args.restore)
     else:

@@ -20,6 +20,10 @@ RUN tar -xf freetype.tar.xz && cd freetype-2.15.0 \
 RUN MAX_CONCURRENCY=2 python -m pip install --prefix=/scorer --no-build-isolation \
     --require-hashes --only-binary=:all: --no-binary=Pillow -r requirements.lock
 
+# Only the trusted simulator is compiled. Submitted Flash images are data.
+COPY tools/thumb.c ./
+RUN mkdir -p /scorer/libexec && cc -std=c11 -O2 thumb.c -o /scorer/libexec/font-golf-thumb
+
 FROM base
 COPY --from=build /scorer/ /usr/local/
 WORKDIR /work

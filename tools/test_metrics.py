@@ -82,7 +82,8 @@ class MetricsTest(TestCase):
         ordered = standings(rows)
         self.assertEqual([r["file"] for r in ordered], ["A.woff2", "B.woff2"])
         self.assertTrue(all(r["rank"] is None for r in ordered))
-        self.assertNotIn("| 順位 |", table(ordered).split("### 自由設計部門")[1])
+        freestyle = table(ordered).split("### 自由設計部門")[1].split("### 組み込み")[0]
+        self.assertNotIn("| 順位 |", freestyle)
 
 
 if __name__ == "__main__":
