@@ -5,6 +5,7 @@ from unittest.mock import patch
 from check import ROOT, check, compression, metric, read_reference
 from recognize import count_correct, load_model, predict
 from score import standings, table
+from sizes import format_kb
 
 
 class MetricsTest(TestCase):
@@ -41,12 +42,18 @@ class MetricsTest(TestCase):
         self.assertEqual(predicted[0], predicted[1])
         self.assertLessEqual(count_correct({ord("月"): pixels, ord("日"): pixels}), 1)
 
+    def test_decimal_kilobytes_keep_one_byte_differences(self):
+        self.assertEqual(format_kb(999), "0.999 KB")
+        self.assertEqual(format_kb(1000), "1.000 KB")
+        self.assertEqual(format_kb(1001), "1.001 KB")
+        self.assertEqual(format_kb(1048576), "1,048.576 KB")
+
     def test_leaderboard_size_units(self):
         rows = [dict(category="lossless", file="Test.woff2", size=90984,
                      rank=1, metric="72.98%（27.02%減）")]
         markdown = table(rows)
-        self.assertIn("124,677 bytes", markdown)
-        self.assertIn("| 90,984 bytes |", markdown)
+        self.assertIn("124.677 KB", markdown)
+        self.assertIn("| 90.984 KB |", markdown)
 
     def test_independent_lossless_ranks(self):
         rows = [dict(category=category, file=name, size=size, rank=None,
@@ -64,8 +71,8 @@ class MetricsTest(TestCase):
         markdown = table(ordered)
         self.assertIn("ドット可逆圧縮部門", markdown)
         outline = markdown.split("### アウトライン可逆圧縮部門")[1].split("### 自由設計部門")[0]
-        self.assertIn("1,015,436 bytes", outline)
-        self.assertIn("| 1 | `A` | 990,868 bytes | 97.58%（2.42%減） |", outline)
+        self.assertIn("1,015.436 KB", outline)
+        self.assertIn("| 1 | `A` | 990.868 KB | 97.58%（2.42%減） |", outline)
         self.assertNotIn("Dots", outline)
 
     def test_freestyle_sorted_only_by_name(self):

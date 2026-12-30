@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from unicodedata import east_asian_width
 
+from sizes import format_kb
 from submission import CATEGORIES
 
 SAMPLE = "朝6時、芝に光る露。"
@@ -124,7 +125,7 @@ def write_table(out, category, rows):
             f'{escape(label)}</text>\n'
             f'<g transform="translate(250 12)">{preview_svg(row)}</g>\n'
             '<g text-anchor="end" font-weight="bold">\n'
-            f'<text x="674" y="38">{row["size"]:,} bytes</text>\n'
+            f'<text x="674" y="38">{format_kb(row["size"])}</text>\n'
             f'<text x="830" y="28" font-size="18">{escape(percent)}</text>\n</g>\n'
             f'<text x="830" y="48" text-anchor="end" font-size="14" fill="#51685e">'
             f'{escape(detail.removesuffix("）"))}</text>\n</g>\n'
@@ -137,6 +138,7 @@ def build_page(destination, entries, rows, reference):
     for row in rows:
         data = (entries / row["category"] / row["file"]).read_bytes()
         font = {k: v for k, v in row.items() if k != "sample"}
+        font["sizeLabel"] = format_kb(row["size"])
         preview = preview_svg(row).encode("utf-8")
         font["preview"] = "data:image/svg+xml;base64," + b64encode(preview).decode("ascii")
         font["url"] = "data:font/woff2;base64," + b64encode(data).decode("ascii")

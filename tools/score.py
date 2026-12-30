@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from outline import BASE_BYTES
+from sizes import format_kb
 from specimen import SAMPLE_WIDTH, build_page
 from submission import CATEGORIES, valid_entry
 
@@ -105,11 +106,11 @@ def table(rows):
     for category in CATEGORIES:
         if category == "lossless":
             lines.extend(["### ドット可逆圧縮部門", "",
-                          "圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124,677 bytes）で割った値です。", ""])
+                          "圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124.677 KB）で割った値です。", ""])
             headers = ["順位", "作品", "WOFF2", "圧縮率"]
         elif category == "outline":
             lines.extend(["", "### アウトライン可逆圧縮部門", "",
-                          f"圧縮率は、WOFF2のサイズをBIZ UDゴシックの基準版（{BASE_BYTES:,} bytes）で割った値です。", ""])
+                          f"圧縮率は、WOFF2のサイズをBIZ UDゴシックの基準版（{format_kb(BASE_BYTES)}）で割った値です。", ""])
             headers = ["順位", "作品", "WOFF2", "圧縮率"]
         else:
             lines.extend(["", "### 自由設計部門", "", "元の書体は自由です。正答率は文脈を考慮しない参考値です。順位は付けず、作品名順に掲載します。", ""])
@@ -120,8 +121,7 @@ def table(rows):
         for row in entries:
             name = row["file"]
             label = f"`{name[:-6]}`"
-            cells = [label]
-            cells.append(f"{row['size']:,} bytes")
+            cells = [label, format_kb(row["size"])]
             if category != "freestyle":
                 cells.insert(0, str(row["rank"]))
             cells.append(row["metric"])
