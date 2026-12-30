@@ -54,10 +54,17 @@ class SubmissionLimitsTest(TestCase):
         self.assertGreater(limit, 0)
         self.assertLessEqual(limit, WORKER_MEMORY)
 
+    def test_outline_worker_must_not_supply_pixels_or_recognition(self):
+        for payload in (b'{"correct":null,"sample":["abc"]}', b'{"correct":0,"sample":null}'):
+            response = subprocess.CompletedProcess([], 0, stdout=payload)
+            with patch("score.subprocess.run", return_value=response), self.assertRaises(ValueError):
+                score_entry("outline", self.path, {})
+
     def test_only_expected_worker_data_is_accepted(self):
         for bad_count in (True, -1, 2, "1", None):
             with self.assertRaises(ValueError):
                 metric("freestyle", 10, [65], bad_count)
+        validate_sample(['1'] * 12)
         for rows in (["0"] * 11, ["x"] * 12, ["f" * 30] * 12, [1] * 12):
             with self.assertRaises(ValueError):
                 validate_sample(rows)

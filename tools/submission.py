@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 
-CATEGORIES = ("lossless", "freestyle")
+CATEGORIES = ("lossless", "outline", "freestyle")
 
 
 def valid_entry(relative):
@@ -33,7 +33,7 @@ def main():
         "--no-ext-diff", "--no-textconv", base, "HEAD", "--",
     ])
     if not single_addition(changes):
-        raise SystemExit("提出用の PR では entries/lossless/ または entries/freestyle/ に"
+        raise SystemExit("提出用の PR では entries/lossless/、entries/outline/、entries/freestyle/ のいずれかに"
                          "通常の .woff2 ファイルを1件だけ追加してください。")
 
 

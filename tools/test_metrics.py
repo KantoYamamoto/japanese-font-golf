@@ -1,8 +1,8 @@
-"""Regression tests for the two independent leaderboard metrics."""
+"""Regression tests for independent leaderboard metrics and ranks."""
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from check import ROOT, check, compression, read_reference
+from check import ROOT, check, compression, metric, read_reference
 from recognize import count_correct, load_model, predict
 from score import standings, table
 
@@ -47,6 +47,26 @@ class MetricsTest(TestCase):
         markdown = table(rows)
         self.assertIn("124,677 bytes", markdown)
         self.assertIn("| 90,984 bytes |", markdown)
+
+    def test_independent_lossless_ranks(self):
+        rows = [dict(category=category, file=name, size=size, rank=None,
+                     metric=metric(category, size, self.reference, None))
+                for category, name, size in [
+                    ("outline", "B.woff2", 990868),
+                    ("lossless", "Dots.woff2", 100000),
+                    ("outline", "C.woff2", 1015436),
+                    ("outline", "A.woff2", 990868)]]
+        ordered = standings(rows)
+        self.assertEqual([(r["file"], r["rank"]) for r in ordered],
+                         [("Dots.woff2", 1), ("A.woff2", 1), ("B.woff2", 1), ("C.woff2", 3)])
+        self.assertEqual(ordered[1]["metric"], "97.58%（2.42%減）")
+        self.assertEqual(ordered[3]["metric"], "100.00%（0.00%減）")
+        markdown = table(ordered)
+        self.assertIn("ドット可逆圧縮部門", markdown)
+        outline = markdown.split("### アウトライン可逆圧縮部門")[1].split("### 自由設計部門")[0]
+        self.assertIn("1,015,436 bytes", outline)
+        self.assertIn("| 1 | `A` | 990,868 bytes | 97.58%（2.42%減） |", outline)
+        self.assertNotIn("Dots", outline)
 
     def test_freestyle_sorted_only_by_name(self):
         rows = [dict(category="freestyle", file=f"{name}.woff2", size=size,

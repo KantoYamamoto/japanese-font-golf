@@ -1,12 +1,16 @@
 """Publish README score tables and the standalone, editable leaderboard."""
 from base64 import b64encode
+from functools import cache
 from html import escape
 import json
 from pathlib import Path
 import re
 from unicodedata import east_asian_width
 
+from submission import CATEGORIES
+
 SAMPLE = "朝6時、芝に光る露。"
+SAMPLE_WIDTH = sum(6 if ord(c) < 128 else 12 for c in SAMPLE)
 
 
 def sample_rows(tiles):
@@ -22,7 +26,7 @@ def sample_rows(tiles):
 
 def svg(rows):
     """Use integer coordinates so GitHub needs no fonts or scripts to display the dots."""
-    width = sum(6 if ord(c) < 128 else 12 for c in SAMPLE)
+    width = SAMPLE_WIDTH
     runs = []
     for y, row in enumerate(rows):
         line = format(int(row, 16), f"0{width}b")
@@ -37,6 +41,41 @@ def svg(rows):
     )
 
 
+@cache
+def outline_svg():
+    """The checked outlines are identical. Only parse the trusted reference here."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+
+    from outline import BASE
+
+    with TTFont(BASE) as font:
+        cmap = font.getBestCmap()
+        glyphs = font.getGlyphSet()
+        pen = SVGPathPen(glyphs)
+        advance = 0
+        for char in SAMPLE:
+            glyph = glyphs[cmap[ord(char)]]
+            glyph.draw(TransformPen(pen, (1, 0, 0, 1, advance, 0)))
+            advance += glyph.width
+        scale = 12 / font["head"].unitsPerEm
+        baseline = 4 + font["hhea"].ascent * scale
+        width = advance * scale + 10
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width*2:g}" height="40" '
+        f'viewBox="0 0 {width:g} 20">\n'
+        f'<rect width="{width:g}" height="20" rx="2" fill="#f2f6ef"/>\n'
+        f'<path fill="#142c24" transform="translate(5 {baseline}) scale({scale} {-scale})" '
+        f'd="{pen.getCommands()}"/>\n'
+        '</svg>\n'
+    )
+
+
+def preview_svg(row):
+    return outline_svg() if row["category"] == "outline" else svg(row["sample"])
+
+
 def short_name(name, cells):
     """Reserve two monospace cells for Japanese characters and the ellipsis."""
     widths = [2 if east_asian_width(c) in "WFA" else 1 for c in name]
@@ -49,8 +88,8 @@ def short_name(name, cells):
 
 
 def write_table(out, category, rows):
-    """Stream one SVG for the README, with static pixel art and no font files."""
-    ranked = category == "lossless"
+    """Stream one SVG for the README, with static paths and no font files."""
+    ranked = category != "freestyle"
     name_x = 66 if ranked else 18
     height = 36 + max(1, len(rows)) * 64
     metric = "圧縮率" if ranked else "正答率（参考）"
@@ -83,7 +122,7 @@ def write_table(out, category, rows):
         out.write(
             f'<text x="{name_x}" y="38" font-family="monospace" font-weight="bold">'
             f'{escape(label)}</text>\n'
-            f'<g transform="translate(250 12)">{svg(row["sample"])}</g>\n'
+            f'<g transform="translate(250 12)">{preview_svg(row)}</g>\n'
             '<g text-anchor="end" font-weight="bold">\n'
             f'<text x="674" y="38">{row["size"]:,} bytes</text>\n'
             f'<text x="830" y="28" font-size="18">{escape(percent)}</text>\n</g>\n'
@@ -98,18 +137,19 @@ def build_page(destination, entries, rows, reference):
     for row in rows:
         data = (entries / row["category"] / row["file"]).read_bytes()
         font = {k: v for k, v in row.items() if k != "sample"}
-        preview = svg(row["sample"]).encode("utf-8")
+        preview = preview_svg(row).encode("utf-8")
         font["preview"] = "data:image/svg+xml;base64," + b64encode(preview).decode("ascii")
         font["url"] = "data:font/woff2;base64," + b64encode(data).decode("ascii")
         fonts.append(font)
 
     template = Path(__file__).with_name("leaderboard.html").read_text(encoding="utf-8")
-    values = {"ENTRIES": fonts, "CHARS": "".join(map(chr, reference)), "SAMPLE": SAMPLE}
+    values = {"ENTRIES": fonts, "CHARS": "".join(map(chr, reference)),
+              "SAMPLE": SAMPLE, "PREVIEW_WIDTH": SAMPLE_WIDTH + 10}
     for key, value in values.items():
         payload = json.dumps(value, ensure_ascii=False).replace("<", r"\u003c")
         template = template.replace("{{" + key + "}}", payload)
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "index.html").write_text(template, encoding="utf-8")
-    for category in ("lossless", "freestyle"):
+    for category in CATEGORIES:
         with (destination / f"{category}.svg").open("w", encoding="utf-8") as out:
             write_table(out, category, [r for r in rows if r["category"] == category])
