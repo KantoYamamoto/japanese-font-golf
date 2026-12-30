@@ -5,7 +5,8 @@ from submission import single_addition
 
 class SubmissionTest(TestCase):
     def test_single_font(self):
-        for path in ["entries/lossless/A.woff2", "entries/freestyle/作品 1.woff2"]:
+        for path in ["entries/lossless/A.woff2", "entries/outline/B.woff2",
+                     "entries/freestyle/作品 1.woff2"]:
             self.assertTrue(single_addition(b":000000 100644 0000000 7654321 A\0" + path.encode() + b"\0"))
 
     def test_other_changes_are_not_submissions(self):
@@ -13,6 +14,8 @@ class SubmissionTest(TestCase):
         addition = b":000000 100644 0000000 7654321 A\0"
         for diff in [
             b"", addition + path + addition + b"README.md\0",
+            addition + b"entries/outline/B.woff2\0" + addition + path,
+            addition + b"reference/Base.woff2\0",
             addition + b"entries/lossless/deeper/A.woff2\0",
             addition + b"entries/other/A.woff2\0", addition + b"entries/lossless/A.py\0",
             addition + b"entries/lossless/A\n.woff2\0",

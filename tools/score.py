@@ -7,7 +7,8 @@ import re
 import subprocess
 import sys
 
-from specimen import SAMPLE, build_page
+from outline import BASE_BYTES
+from specimen import SAMPLE_WIDTH, build_page
 from submission import CATEGORIES, valid_entry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,28 +25,34 @@ def submissions(root):
         if path.suffix.lower() != ".woff2":
             continue
         if not valid_entry(rel) or not path.is_file():
-            raise ValueError(f"Expected entries/(lossless|freestyle)/Name.woff2: {ascii(str(rel))}")
+            raise ValueError(f"Expected entries/({'|'.join(CATEGORIES)})/Name.woff2: {ascii(str(rel))}")
         yield rel.parts[0], path
 
 
 def standings(rows):
-    ranked = sorted((r for r in rows if r["category"] == "lossless"),
-                    key=lambda r: (r["size"], r["file"]))
-    for i, row in enumerate(ranked):
-        if i == 0 or row["size"] != ranked[i-1]["size"]:
-            rank = i + 1
-        row["rank"] = rank
-    free = sorted((r for r in rows if r["category"] == "freestyle"), key=lambda r: r["file"])
-    return ranked + free
+    result = []
+    for category in CATEGORIES:
+        entries = [r for r in rows if r["category"] == category]
+        if category == "freestyle":
+            entries.sort(key=lambda r: r["file"])
+            for row in entries:
+                row["rank"] = None
+        else:
+            entries.sort(key=lambda r: (r["size"], r["file"]))
+            for i, row in enumerate(entries):
+                if i == 0 or row["size"] != entries[i-1]["size"]:
+                    rank = i + 1
+                row["rank"] = rank
+        result.extend(entries)
+    return result
 
 
 def validate_sample(sample):
-    width = sum(6 if ord(c) < 128 else 12 for c in SAMPLE)
     if not isinstance(sample, list) or len(sample) != 12:
         raise ValueError("Expected 12 sample rows")
     for row in sample:
-        if (not isinstance(row, str) or len(row) > (width + 3) // 4
-                or not re.fullmatch("[0-9a-f]+", row) or int(row, 16).bit_length() > width):
+        if (not isinstance(row, str) or len(row) > (SAMPLE_WIDTH + 3) // 4
+                or not re.fullmatch("[0-9a-f]+", row) or int(row, 16).bit_length() > SAMPLE_WIDTH):
             raise ValueError("Invalid sample pixels")
 
 
@@ -67,7 +74,12 @@ def score_entry(category, path, reference):
         message = result.stderr.decode("utf-8", errors="replace").strip().splitlines()
         raise ValueError(message[-1] if message else f"Font checker exited with {result.returncode}")
     data = json.loads(result.stdout)
-    validate_sample(data["sample"])
+    if category == "outline":
+        # All passing outlines have the same preview, drawn from the trusted base.
+        if data["sample"] is not None:
+            raise ValueError("Unexpected outline preview")
+    else:
+        validate_sample(data["sample"])
     return dict(category=category, file=path.name, size=size, rank=None,
                 metric=metric(category, size, reference, data["correct"]), sample=data["sample"])
 
@@ -92,8 +104,12 @@ def table(rows):
     lines = []
     for category in CATEGORIES:
         if category == "lossless":
-            lines.extend(["### 可逆圧縮部門", "",
+            lines.extend(["### ドット可逆圧縮部門", "",
                           "圧縮率は、WOFF2のサイズを非圧縮の白黒ドットデータ（124,677 bytes）で割った値です。", ""])
+            headers = ["順位", "作品", "WOFF2", "圧縮率"]
+        elif category == "outline":
+            lines.extend(["", "### アウトライン可逆圧縮部門", "",
+                          f"圧縮率は、WOFF2のサイズをBIZ UDゴシックの基準版（{BASE_BYTES:,} bytes）で割った値です。", ""])
             headers = ["順位", "作品", "WOFF2", "圧縮率"]
         else:
             lines.extend(["", "### 自由設計部門", "", "元の書体は自由です。正答率は文脈を考慮しない参考値です。順位は付けず、作品名順に掲載します。", ""])
@@ -106,7 +122,7 @@ def table(rows):
             label = f"`{name[:-6]}`"
             cells = [label]
             cells.append(f"{row['size']:,} bytes")
-            if category == "lossless":
+            if category != "freestyle":
                 cells.insert(0, str(row["rank"]))
             cells.append(row["metric"])
             lines.append("| " + " | ".join(cells) + " |")

@@ -28,9 +28,10 @@ a:hover,button:hover{color:#a23517}
 button:disabled{cursor:default;color:var(--sub)}
 .loading-options{margin-top:12px}
 textarea{display:block;resize:vertical;padding:8px 12px;font:16px/1.5 system-ui,sans-serif;color:inherit;border:1px solid #95ad9b;border-radius:3px;width:100%;margin-top:5px}
+.settings{width:348px;max-width:100%}
 .sizes{margin-top:8px}
 .sizes label{position:relative;flex:1}
-.sizes span{display:block;background:white;border:1px solid #95ad9b;min-width:58px;text-align:center;padding:9px 0;font:600 16px/1.4 ui-monospace,monospace}
+.sizes span{display:block;background:white;border:1px solid #95ad9b;text-align:center;padding:10px 0;font:600 16px/1.4 ui-monospace,monospace}
 input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 input:hover+span{background:#e3efd9}
 input:checked+span{color:white;background:var(--pine);border-color:var(--pine)}
@@ -39,6 +40,7 @@ input:focus-visible+span,textarea:focus-visible,button:focus-visible,a:focus-vis
 #warning:not(:empty){margin-top:6px}
 section{margin-top:22px}
 .section-title{padding:12px 22px;background:#e4eddc;color:var(--pine);border-bottom:1px solid var(--rule)}
+.section-title .note span{white-space:nowrap}
 h2{font-size:17px}
 article,.empty{padding:16px 22px 20px}
 article+article{border-top:1px solid var(--rule)}
@@ -47,13 +49,13 @@ h3{font-size:18px;overflow-wrap:anywhere}
 strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
 .stats{margin-top:4px}
 .specimen{margin-top:12px;border-top:1px dashed var(--rule);padding-top:14px;overflow-wrap:anywhere}
-.specimen img{max-width:100%;height:calc(var(--size) * 20 / 12);object-fit:contain;object-position:left}
+.specimen img{width:calc(var(--size) * {{PREVIEW_WIDTH}} / 12);max-width:100%;height:auto}
 .sample{color:#11201a;white-space:pre-wrap;min-height:1.5em;font-size:var(--size);line-height:1.5;font-synthesis:none;font-kerning:none;text-autospace:no-autospace;text-spacing-trim:space-all}
 @media(max-width:720px){
  main{padding:18px 12px}
  header{gap:8px 10px;margin-bottom:14px}header a{margin-left:54px}svg{width:44px}
  .controls{display:block;padding:12px 14px 16px}
- .settings{margin-top:10px}.sizes{margin-top:4px}
+ .settings{margin-top:10px;width:100%}.sizes{margin-top:4px}
  .section-title,article{padding:12px 14px}section{margin-top:16px}
  h3{font-size:16px}strong{font-size:15px}
 }
@@ -83,6 +85,8 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
         <label><input type="radio" name="size" value="24" checked><span>24</span></label>
         <label><input type="radio" name="size" value="36"><span>36</span></label>
         <label><input type="radio" name="size" value="48"><span>48</span></label>
+        <label><input type="radio" name="size" value="96"><span>96</span></label>
+        <label><input type="radio" name="size" value="180"><span>180</span></label>
       </div>
     </div>
   </div>
@@ -92,8 +96,12 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
   </div>
   <noscript>書体の比較にはJavaScriptを有効にしてください。</noscript>
   <section id="lossless">
-    <div class="row section-title"><h2>可逆圧縮部門</h2><p class="note">圧縮率の基準は非圧縮の124,677 bytes</p></div>
+    <div class="row section-title"><h2>ドット可逆圧縮部門</h2><p class="note">圧縮率の基準は東雲12の白黒画像 <span>124,677 bytes</span></p></div>
   </section>
+  <section id="outline">
+    <div class="row section-title"><h2>アウトライン可逆圧縮部門</h2><p class="note">圧縮率の基準は<a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/Base.woff2">BIZ UDゴシックの基準版</a> <span>1,015,436 bytes</span></p></div>
+  </section>
+  <p class="note" style="margin-top:12px">BIZ UDゴシック © 2022 The BIZ UDGothic Project Authors ・ <a href="https://github.com/KantoYamamoto/japanese-font-golf/blob/main/reference/OFL.txt">SIL Open Font License 1.1</a></p>
   <section id="freestyle">
     <div class="row section-title"><h2>自由設計部門</h2><p class="note">元の書体は自由・作品名順（順位なし）</p></div>
   </section>
@@ -127,7 +135,7 @@ function show(entry, index) {
   const link = add(file, 'a', 'WOFF2を保存');
   link.href = entry.url;
   link.download = entry.file;
-  const metric = entry.category === 'lossless' ? '圧縮率' : '単字認識の正答率（参考）';
+  const metric = entry.category === 'freestyle' ? '単字認識の正答率（参考）' : '圧縮率';
   add(article, 'p', metric + '　' + entry.metric, 'stats');
   const box = add(article, 'div', '', 'specimen');
   const preview = add(box, 'div', '', 'row');

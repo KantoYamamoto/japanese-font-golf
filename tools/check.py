@@ -10,6 +10,9 @@ import sys
 from fontTools.ttLib import TTFont, TTLibError
 from PIL import ImageFont
 
+from outline import BASE_BYTES, check_outlines
+from submission import CATEGORIES
+
 ROOT = Path(__file__).resolve().parents[1]
 HEIGHT = 12
 BASELINE = 10
@@ -78,7 +81,11 @@ def rasterize(path, reference):
 
 def compression(size, codes):
     raw_bytes = sum(width(c) * HEIGHT for c in codes) // 8
-    ratio = size / raw_bytes
+    return ratio_label(size, raw_bytes)
+
+
+def ratio_label(size, base):
+    ratio = size / base
     change = f"{1 - ratio:.2%}減" if ratio <= 1 else f"{ratio - 1:.2%}増"
     return f"{ratio:.2%}（{change}）"
 
@@ -86,6 +93,8 @@ def compression(size, codes):
 def metric(category, size, codes, correct):
     if category == "lossless" and correct is None:
         return compression(size, codes)
+    if category == "outline" and correct is None:
+        return ratio_label(size, BASE_BYTES)
     if category == "freestyle" and type(correct) is int and 0 <= correct <= len(codes):
         return f"{correct / len(codes):.2%}（{correct:,} / {len(codes):,}字）"
     raise ValueError("Invalid recognition count")
@@ -96,12 +105,15 @@ def woff2_size(path):
     if path.suffix != ".woff2" or not stat.S_ISREG(info.st_mode):
         raise ValueError(f"{path.name}: expected a regular .woff2 file")
     if info.st_size > MAX_WOFF2_BYTES:
-        raise ValueError(f"{path.name}: WOFF2 exceeds 1 MiB ({MAX_WOFF2_BYTES:,} B)")
+        raise ValueError(f"{path.name}: WOFF2 exceeds 1 MiB ({MAX_WOFF2_BYTES:,} bytes)")
     return info.st_size
 
 
 def measure_entry(category, path, reference, *, check_ttf=False):
     woff2_size(path)
+    if category == "outline":
+        check_outlines(path, reference)
+        return None, None
     tiles = rasterize(path, reference)
     if check_ttf:
         ttf = rasterize(path.with_suffix(".ttf"), reference)
@@ -121,7 +133,7 @@ def check(category, path, reference, *, check_ttf=False):
     tiles, correct = measure_entry(category, path, reference, check_ttf=check_ttf)
     size = path.stat().st_size
     result = metric(category, size, reference, correct)
-    print(f"{path.name}  {size:,} B")
+    print(f"{path.name}  {size:,} bytes")
     if category == "freestyle":
         print(f"単字認識の正答率（参考）  {result}")
     else:
@@ -140,7 +152,7 @@ def limit_worker_memory():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("category", nargs="?", choices=["lossless", "freestyle"])
+    parser.add_argument("category", nargs="?", choices=CATEGORIES)
     parser.add_argument("path", nargs="?", type=Path)
     parser.add_argument("--json", action="store_true", help="return the count and sample for one entry")
     args = parser.parse_args()
@@ -151,7 +163,7 @@ def main():
         from specimen import sample_rows
         limit_worker_memory()
         tiles, correct = measure_entry(args.category, args.path, reference)
-        print(json.dumps({"correct": correct, "sample": sample_rows(tiles)}))
+        print(json.dumps({"correct": correct, "sample": sample_rows(tiles) if tiles is not None else None}))
     elif args.path:
         check(args.category, args.path, reference)
     else:

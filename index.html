@@ -124,7 +124,7 @@ figcaption{font-weight:bold;color:var(--pine)}
     <div class="entries">
       <article>
         <div class="row">
-          <div><p class="category"><span class="badge">01</span>可逆圧縮部門</p><h2>そのまま12</h2></div>
+          <div><p class="category"><span class="badge">01</span>ドット可逆圧縮部門</p><h2>そのまま12</h2></div>
           <div class="file"><strong></strong><a download="Sonomama12.woff2">WOFF2 を保存 ↓</a></div>
         </div>
         <p class="sample" style="font-family:'Sonomama12',sans-serif"></p>
@@ -235,7 +235,7 @@ field.oninput = render;
 preset(0);
 Promise.all(files.map(([name, bytes, url], i) => {
   const file = document.querySelectorAll('.file')[i];
-  file.querySelector('strong').textContent = bytes.toLocaleString('ja-JP') + ' B';
+  file.querySelector('strong').textContent = bytes.toLocaleString('ja-JP') + ' bytes';
   file.querySelector('a').href = url;
   const face = new FontFace(name, 'url(' + url + ')');
   document.fonts.add(face);
