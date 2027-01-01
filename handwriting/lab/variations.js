@@ -1,16 +1,42 @@
 import {characters} from '../model.js';
-import {codes,knots,clusters} from './flow-data.js';
+import {aspectMin,codes,knots,clusters} from './flow-data.js';
 import {seedAt,noise} from './rhythm.js';
 
 const bytes = Int8Array.from(atob(codes),c=>c.charCodeAt(0));
+const ratios = atob(aspectMin);
 const directory = new Map();
 let pos = clusters*knots*2;
 for (const c of characters) {
-  const count = bytes[pos++], stride = bytes[pos++]+3;
-  directory.set(c,{count,stride,pos});
+  const count = bytes[pos++], strokes = bytes[pos++], stride = strokes+3;
+  directory.set(c,{count,strokes,stride,pos,minRatio:ratios.charCodeAt(directory.size)/128});
   pos += count*stride;
 }
-if (pos!==bytes.length) throw Error('Invalid kana variation table');
+if (pos!==bytes.length || ratios.length!==directory.size) throw Error('Invalid kana variation table');
+
+// Several individually plausible movements may combine into a much
+// narrower letter than any source. Leave the observed range untouched.
+export function protectAspect(char,lines) {
+  const entry = directory.get(char);
+  if (!entry) return;
+  const count = entry.strokes;
+  let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
+  for (let i=0;i<count;i++) for (const p of lines[i]) {
+    left = Math.min(left,p.x);
+    right = Math.max(right,p.x);
+    top = Math.min(top,p.y);
+    bottom = Math.max(bottom,p.y);
+  }
+  const width = right-left, reference = (bottom-top)*entry.minRatio;
+  if (width>=reference || width<=0) return;
+  // A soft limit lets narrow samples remain distinct. The 5% allowance
+  // is a design choice because the smallest observation is uncertain.
+  const gap = reference-width;
+  const extra = gap*gap/(gap+.05*reference);
+  const center = (left+right)/2;
+  for (let i=0;i<count;i++) for (const p of lines[i]) p.x += (p.x-center)*extra/width;
+  // Move the accent with the right edge, preserving its own proportions.
+  for (let i=count;i<lines.length;i++) for (const p of lines[i]) p.x += extra/2;
+}
 
 // Choose two whole-glyph observations. All strokes use the same mixture,
 // including the residuals that were lost when fitting three principal axes.

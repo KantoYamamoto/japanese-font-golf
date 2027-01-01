@@ -110,8 +110,9 @@ test('normalize kana, preserve blank lines and report missing code points once',
 test('a landing shift tapers across the bar and preserves its far endpoint', () => {
   for (const mode of ['pen','quick','brush']) {
     function offsets(take, landing) {
-      // Disable inertia to measure the placement command itself.
-      const options = {mode,take,inertia:false,air:false,mistakes:false};
+      // Keep the full brush stroke inside the cell. Automatic placement
+      // of an enlarged glyph would shift both endpoints together.
+      const options = {mode,take,proportions:false,inertia:false,air:false,mistakes:false};
       const base = plan('三三',{...options,landing:0}).items;
       const trial = plan('三三',{...options,landing}).items;
       return trial.flatMap((item,i)=>{

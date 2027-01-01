@@ -6,6 +6,8 @@
 
 単体版の「ゆらぎかな.html」をブラウザで開きます。入力と描画はブラウザ内で完結します。
 
+硬筆・毛筆・速書きはどれも、骨格の縦と横を同じ倍率で描きます。速書きでは線の傾き、運ぶ速さや筆圧が変わります。ひらがなは実筆の縦横比を生かし、字ごとの見本よりも細くなったときだけ幅を少し戻します。「あの日」の最初の「あ」は、初期の書き手314が細身の見本を使います。
+
 - **同じ文** を選ぶと、「あの空を見ている。」を同じ書き手、同じ回で調整前と調整後に分けて表示します。下の拡大図では「あ」「て」「い」を抜き出し、同じ人の次の回と別の人の字を並べます。「書き直す」を押すと、次の回の字が先頭に移ります。入力した文でも上段を「字形・筆圧の調整前」にすると比較できます。
 - **画の組み合わせを補正** は、ひらがなの「画の連動」で使います。一字の各画でどの部分が一緒に動くかを実筆から学び、書き手ごとに共通する形を多めに残します。「実筆の補間」では、元の線の組み合わせをそのまま使います。
 - **実筆の筆圧変化** は、一人が英字を繰り返し書いたときの筆圧の変化を一画の途中に反映します。オフにすると従来の周期的な変化に戻ります。日本語の書き手への適用は試験的です。字形と筆圧の両方をオフにすると「字形・筆圧の調整前」と一致します。
@@ -15,7 +17,7 @@
 - **平行線** を選ぶと、同じ字の横画・縦画の傾きや間隔を変える効果だけを比較できます。初期値は65です。「重ねる」で「目」の内側や「三」の中央を確認してください。0にしても元の骨格や一画ごとの書き始めの差は残ります。
 - **あの日** で上段の見本を「別の生成法」にすると、ひらがなで「画の連動」と「実筆の補間」を見比べられます。初期状態は上段が「前の試作版」、下段が「画の連動」です。「一字ずつ生成」はさらに以前の描画方法です。
 - **方式を隠して比較** では、まだ画面に出していない回の筆跡をランダムな順に表示します。「方式を表示」で答えを確認できます。上下が同じ筆跡になるときは操作のヒントを表示します。
-- **筆の流れ** は初期値75です。0にすると平行線の調整、実筆を使った新しい2方式、運筆の変更が止まり、前の試作版になります。加速と減速だけを比べるときは、設定のチェックを外して1倍速で再生してください。
+- **筆の流れ** は初期値75です。0にすると平行線の調整、実筆を使った新しい2方式、運筆の変更が止まります。縦と横に同じ倍率を使う点は共通です。加速と減速だけを比べるときは、設定のチェックを外して1倍速で再生してください。
 
 ### ほかの例文
 
@@ -172,6 +174,8 @@ python3 handwriting/lab/fit_aim.py .preview/handwriting-data --evaluate
 python3 handwriting/lab/fit_gestures.py .preview/handwriting-data
 python3 handwriting/lab/gesture_metrics.py .preview/handwriting-data
 python3 handwriting/lab/fit_coordination.py .preview/handwriting-data
+python3 handwriting/lab/aspect_metrics.py .preview/handwriting-data
+python3 handwriting/lab/aspect_metrics.py .preview/handwriting-data --raw
 python3 handwriting/lab/coordination_metrics.py .preview/handwriting-data --repeats
 python3 handwriting/lab/compare_kana.py .preview/handwriting-data
 curl -fL https://raw.githubusercontent.com/hiroyuki-komatsu/tomoe_data/main/all.tdic -o .preview/all.tdic

@@ -25,11 +25,17 @@ export function personalize(char, lines, {seed, variation}) {
   const kanji = /\p{Unified_Ideograph}/u.test(char);
   if (!variation || !lines.length || !(kanji || /[ぁ-ゖァ-ヺ]/u.test(char))) return;
   const random = noise(seedAt(seed,900));
-  const [slim,close,bow,flare,sweep] = Array.from({length:5},()=>variation*random());
+  const [roundness,close,bow,flare,sweep] = Array.from({length:5},()=>variation*random());
   const base = char.normalize('NFD')[0];
   const i = base==='き' ? 2 : base==='さ' ? 1 : -1;
   if (i>=0 && lines[i+1]) bowlGap(lines[i],lines[i+1],close);
 
+  // Let the writer round the interior without changing the bounding box.
+  let left=Infinity, right=-Infinity;
+  if (!kanji) for (const line of lines) for (const p of line) {
+    left = Math.min(left,p.x);
+    right = Math.max(right,p.x);
+  }
   for (const line of lines) {
     const end = line.at(-1);
     const dx = end.x-line[0].x, dy = end.y-line[0].y;
@@ -43,9 +49,9 @@ export function personalize(char, lines, {seed, variation}) {
         p.x += .15*flare*u*Math.tanh(v/31) + dx*tail;
         p.y += .0022*bow*(u*u-440) + dy*tail;
       } else {
-        // A round kana such as の narrows most across its middle.
-        p.x -= .13*slim*u/(1+(v/40)**2);
-        p.y += .05*slim*v;
+        const span = right-left;
+        const t = span ? 2*(p.x-left)/span-1 : 0;
+        p.x += .06*roundness*span*t*(1-t*t)/(1+(v/40)**2);
       }
     }
     measure(line);

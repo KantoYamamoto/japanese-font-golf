@@ -4,7 +4,7 @@ import {makeWarp} from '../kanji-model.js';
 import {predict} from '../hand.js';
 import {ending} from '../endings.js';
 import {reshape} from './structure.js';
-import {variationFor} from './variations.js';
+import {protectAspect,variationFor} from './variations.js';
 import {blendTraces} from './trace-blend.js';
 import {varyParallel} from './parallel.js';
 import {balanceKana} from './stroke-profile.js';
@@ -102,8 +102,9 @@ export function skeleton(char, state, random, settings, shape, key) {
   // Keep the original model at its reference setting for all care levels.
   const warp = han && makeWarp(random, state.amount*.75, .58, strokes.length);
   const quick = mode === 'quick';
+  // Both axes use the same scale. A quicker hand changes the slant
+  // and the rise of the line, while the glyph supplies its proportions.
   const slant = state.tilt + (quick ? .19 : mode==='brush' ? .006 : .045);
-  const width = state.size * (quick ? .84 : .95);
   const rise = (quick ? .104 : .035) + state.rise;
   const lines = strokes.map(({key,points,tiny,accent,guide,mix}) => {
     const project = (x,y) => {
@@ -113,7 +114,7 @@ export function skeleton(char, state, random, settings, shape, key) {
       if (key==='!' || key==='?') x = .65*x - 8;
       const u = x-54.5, v = y-54.5;
       return {
-        x:54.5 + scale*(width*u - slant*v) + state.dx,
+        x:54.5 + scale*(state.size*u - slant*v) + state.dx,
         y:54.5 + scale*(state.size*v - rise*u) + state.dy + 11*(1-scale),
       };
     };
@@ -136,6 +137,7 @@ export function skeleton(char, state, random, settings, shape, key) {
   if (strokes[0]?.kana) {
     balanceKana(strokes[0].key,lines,settings);
     coordinateKana(strokes[0].key,lines,settings);
+    protectAspect(strokes[0].key,lines);
   }
   if (han && settings.parallel) varyParallel(lines,key,settings);
   return lines.map((line,i) => {

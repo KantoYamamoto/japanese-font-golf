@@ -10,8 +10,9 @@ export function generateStructure(char, key, {structure,variation,care,flow=0}, 
   const taper = .14*random(), balance = .12*random();
   const offsets = /[ぁ-ゖ]/u.test(char) ? Array.from({length:3},()=>random()*amount*1.15) : null;
   const shape = {key,width,center,level,taper,balance,amount,offsets};
+  // The kana shape samples already encode width relative to height.
+  if (offsets) shape.width = 0;
   if (offsets && flow) {
-    shape.width *= 1-.97*flow;
     shape.taper *= 1-.56*flow;
     shape.balance *= 1-.56*flow;
     shape.center *= 1-.48*flow;
