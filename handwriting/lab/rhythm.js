@@ -13,8 +13,9 @@ export function noise(seed) {
 }
 
 export function writer(settings) {
-  const {seed, care, variation, memory, mode} = settings;
-  const amount = variation*(1.22-.62*care);
+  const {seed, variation, memory, mode} = settings;
+  // Hold the handwriting style and phrase rhythm fixed while adjusting care.
+  const amount = variation*.86;
   const traits = noise(seedAt(seed, 400));
   const profile = Array.from({length:6}, traits);
   const slow = Array(6).fill(0);

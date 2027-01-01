@@ -67,13 +67,14 @@ export function measure(line) {
 }
 
 export function skeleton(char, state, random, settings) {
-  const {mode, care} = settings;
+  const {mode} = settings;
   const strokes = curves(char, random, state.amount*.78);
   const han = /\p{Unified_Ideograph}/u.test(char);
   // Scale the skeleton, including dakuten, around a slightly lowered center.
   // The nib keeps its physical width across scripts.
   const scale = !settings.proportions ? 1 : han ? 1.045 : strokes[0]?.kana ? .865 : 1;
-  const warp = han && makeWarp(random, state.amount*.75, care, strokes.length);
+  // Keep the original model at its reference setting for all care levels.
+  const warp = han && makeWarp(random, state.amount*.75, .58, strokes.length);
   const quick = mode === 'quick';
   const slant = state.tilt + (quick ? .19 : mode==='brush' ? .006 : .045);
   const width = state.size * (quick ? .84 : .95);

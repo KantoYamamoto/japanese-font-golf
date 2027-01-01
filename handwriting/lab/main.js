@@ -79,6 +79,21 @@ function mount() {
 }
 
 function inspect() {
+  const study = $('#careStudy');
+  study.hidden = sample!==$('#careSample');
+  if (!study.hidden) for (const button of all('[data-care]')) {
+    const care = Number(button.dataset.care)/100;
+    const preview = options.care===care ? page : plan(editor.value,{...options,care});
+    // Keep the surrounding text for motion planning, then align the three
+    // specimens on a common grid so spacing can't mask an angled stroke.
+    const items = preview.items.filter(item=>'三日川'.includes(item.char))
+      .map((item,i)=>({...item,row:0,x:i*109}));
+    const {svg} = draw({items,columns:items.length,rows:1},true,
+      {interactive:false,aligned:true,tips:true});
+    svg.setAttribute('aria-hidden','true');
+    button.setAttribute('aria-pressed',String(options.care===care));
+    button.replaceChildren('丁寧さ '+button.dataset.care,svg);
+  }
   const probe = $('#probe');
   probe.hidden = false;
   if (sample===$('#habit')) {
@@ -131,6 +146,7 @@ function render() {
   for (const button of sampleButtons) button.setAttribute('aria-pressed',String(sample===button));
   const hint = $('#hint');
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
+    sample===$('#careSample') ? '「三」の角度と長さ、「日」の横画の間隔、「川」の書き始めを比べてください。見本を選ぶと、下の全文にもその丁寧さを使います。' :
     sample===$('#habit') ? '「書き直す」で癖を残したままもう一度書けます。書き手の番号を変えると、「木」の右払いや「き」の画の離れ方も変わります。' :
     options.showSlip ? '「日」の一画で書き損じの有無を比べられます。通常の文章では、たまに起こります。' :
     options.slip ? '試作版では、109単位四方の「木」の横画を右に3、下に2ずらしています。「書きながらの補正」を切り替えると、縦画と払いが動きます。' :
@@ -174,6 +190,10 @@ function listen() {
     if (!event.isComposing) render();
   });
   editor.addEventListener('compositionend',render);
+  for (const button of all('[data-care]')) button.onclick = () => {
+    $('#care').value = button.dataset.care;
+    render();
+  };
   for (const button of sampleButtons) button.onclick = () => {
     sample = button;
     editor.value = button.dataset.sample;

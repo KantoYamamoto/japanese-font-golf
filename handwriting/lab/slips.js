@@ -35,11 +35,15 @@ export function allowSlip({char,seed,lines}, {mode,care,variation,showSlip}) {
   if (!variation || (!han && !/[あ-んア-ヴ]/u.test(char))) return;
   if ('ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ'.includes(char)) return;
   const random = noise(seedAt(seed,625));
-  const rate = (han ? .20 : .115)*(mode==='quick' ? 1.45 : 1)*(1-.65*care);
-  if ((random()+1)/2>=rate && !showSlip) return;
+  const rate = (han ? .20 : .115)*(mode==='quick' ? 1.45 : 1);
+  const draw = (random()+1)/2;
+  if (draw>=rate && !showSlip) return;
   const choices = sites(lines);
   if (!choices.length) return;
   const {index,point,contact} = choices[Math.floor((random()+1)*.5*choices.length)];
+  // Only the precision of a stop depends on care. A rare mid-stroke
+  // stumble has the same probability at either end of the slider.
+  if (!showSlip && draw>=rate*(contact ? 1-.65*care : .35)) return;
   const line = lines[index], pivot = line[point];
   const stop = point===line.length-1;
   const angle = pivot.direction + (stop ? 0 : Math.PI/2);

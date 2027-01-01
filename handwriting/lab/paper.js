@@ -25,7 +25,7 @@ function paper(rows, columns, grid) {
   return svg;
 }
 
-export function draw(page, trial, {grid=true, interactive=true, aligned=false}={}) {
+export function draw(page, trial, {grid=true, interactive=true, aligned=false, tips=false}={}) {
   const {items,rows,columns} = page;
   const svg = paper(rows,columns,grid);
   const track = [];
@@ -47,6 +47,12 @@ export function draw(page, trial, {grid=true, interactive=true, aligned=false}={
       end = time + line.at(-1).time;
       track.push({path,line,full,start:time,end,shown:full});
       time = end+(trial ? line.wait : line===lines.at(-1) ? line.gap : line.pause);
+    }
+    if (tips) for (const line of lines) {
+      for (const [end,p] of [line[0],line.at(-1)].entries()) {
+        tag('circle',{cx:p.x,cy:p.y,r:2.9,stroke:'white','stroke-width':.8,
+          class:end ? 'finish' : 'start'},g);
+      }
     }
   }
   return {

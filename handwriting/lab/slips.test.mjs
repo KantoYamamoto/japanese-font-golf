@@ -49,12 +49,12 @@ test('the demonstration also respects zero variation, marks and short strokes', 
   }
 });
 
-test('slips are occasional and become more frequent when hurried', () => {
-  const glyph = sample('日');
-  function count(mode,care) {
+test('lower care changes the frequency of missed stops, not mid-stroke slips', () => {
+  const glyph = sample('日'), bars = sample('三');
+  function count(mode,care,item=glyph) {
     let n=0;
     for (let seed=1; seed<=256; seed++) {
-      if (allowSlip({...structuredClone(glyph),seed},{...defaults,mode,care})) n++;
+      if (allowSlip({...structuredClone(item),seed},{...defaults,mode,care})) n++;
     }
     return n;
   }
@@ -62,4 +62,7 @@ test('slips are occasional and become more frequent when hurried', () => {
   assert.ok(normal>5 && normal<55);
   assert.ok(count('pen',1)<normal && normal<count('pen',0));
   assert.ok(count('quick',defaults.care)>normal);
+  const bends = count('pen',1,bars);
+  assert.ok(bends>0);
+  assert.equal(count('pen',0,bars),bends);
 });

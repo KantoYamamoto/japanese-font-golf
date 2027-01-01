@@ -96,11 +96,11 @@ test('normalize kana, preserve blank lines and report missing code points once',
   assert.equal(rows,3);
 });
 
-test('each stroke gets a reproducible landing that fades out before mid-stroke', () => {
+test('a landing shift tapers across the bar and preserves its far endpoint', () => {
   for (const mode of ['pen','quick','brush']) {
     function offsets(take, landing) {
       // Disable inertia to measure the placement command itself.
-      const options = {mode,take,inertia:false};
+      const options = {mode,take,inertia:false,air:false,mistakes:false};
       const base = plan('三三',{...options,landing:0}).items;
       const trial = plan('三三',{...options,landing}).items;
       return trial.flatMap((item,i)=>{
@@ -109,9 +109,15 @@ test('each stroke gets a reproducible landing that fades out before mid-stroke',
           const reference = base[i].lines[k];
           const dx = line[0].x-reference[0].x, dy = line[0].y-reference[0].y;
           assert.ok(Math.hypot(dx,dy) > 0);
-          for (let j=Math.ceil(line.length/2); j<line.length; j++) {
-            assert.deepEqual(xy(line[j]),xy(reference[j]));
+          let previous = Infinity;
+          for (let j=0; j<line.length; j++) {
+            const x = line[j].x-reference[j].x, y = line[j].y-reference[j].y;
+            const shift = Math.hypot(x,y);
+            assert.ok(shift < previous);
+            assert.ok(Math.abs(x*dy-y*dx)<1e-8);
+            previous = shift;
           }
+          assert.deepEqual(xy(line.at(-1)),xy(reference.at(-1)));
           return [dx,dy];
         });
       });
@@ -123,6 +129,20 @@ test('each stroke gets a reproducible landing that fades out before mid-stroke',
       assert.notDeepEqual(first[i],second[i]);
       assert.ok(Math.hypot(2*x-first[i][0],2*y-first[i][1]) < 1e-9);
     });
+  }
+});
+
+test('the inner bar of 日 varies in height while meeting both sides', () => {
+  const touches = (tip,side) => side.some(p=>Math.hypot(p.x-tip.x,p.y-tip.y)<p.r+tip.r);
+  for (const mode of ['pen','brush','quick']) {
+    const heights = care => Array.from({length:32},(_,i)=>{
+      const [item] = plan('日',{mode,care,take:i+1,mistakes:false,air:false}).items;
+      const [left,top,bar,base] = item.lines;
+      assert.ok(touches(bar[0],left) && touches(bar.at(-1),top));
+      return (bar[0].y-top[0].y)/(base[0].y-top[0].y);
+    });
+    const range = values => Math.max(...values)-Math.min(...values);
+    assert.ok(range(heights(0))>2*range(heights(1)));
   }
 });
 

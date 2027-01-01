@@ -1,4 +1,4 @@
-import {localSpread} from './repeats.js';
+import {aim} from './aim.js';
 import {follow} from './dynamics.js';
 import {correct} from './correction.js';
 import {anticipate, flight} from './flight.js';
@@ -6,58 +6,9 @@ import {measure} from './skeleton.js';
 import {noise, seedAt} from './rhythm.js';
 import {allowSlip} from './slips.js';
 
-function spread(t) {
-  const k = Math.min(3,Math.floor(4*t));
-  return localSpread[k] + (4*t-k)*(localSpread[k+1]-localSpread[k]);
-}
-
-function deviations(line, scale, random) {
-  const dx = random(), dy = random(), tilt = random();
-  const phase = random()*Math.PI;
-  const span = line.at(-1).length;
-  for (const p of line) {
-    const t = p.length/span;
-    const wave = .63*Math.sin(phase+p.length/17) + .95*tilt*(t-.5);
-    const normal = wave*(line.kana ? spread(t) : 1);
-    p.x += scale*(dx-normal*Math.sin(p.direction));
-    p.y += scale*(dy+normal*Math.cos(p.direction));
-  }
-}
-
-// Vary the point of contact without translating the rest of the stroke.
-// A new stream keeps the grip, timing commands and other strokes reproducible.
-function placeTip(line, targets, index, seed, strength) {
-  if (!strength) return;
-  const target = targets[index], start = target[0], end = target.at(-1);
-  const turn = target.find(p => p.fold > .5);
-  const reach = Math.min(20, .42*end.length, turn?.length ?? Infinity);
-  // Limit motion at joins and where a closed loop meets its own start.
-  let near = Math.hypot(start.x-end.x, start.y-end.y);
-  for (const other of targets) {
-    if (other === target) continue;
-    for (const p of other) {
-      const x = p.x-start.x, y = p.y-start.y;
-      if (Math.abs(x)<7 && Math.abs(y)<7) near = Math.min(near,Math.hypot(x,y));
-    }
-  }
-  const room = Math.min(1,.18+.82*near/7) * (line.ending==='点' ? .45 : 1);
-  const radius = strength*room*.14*reach;
-  const random = noise(seedAt(seed, 180+index));
-  // Pooled kana starts spread about 1.2 times more along the stroke.
-  const along = 1.2*(random()+random())/2, across = (random()+random())/2;
-  const c = Math.cos(start.direction), s = Math.sin(start.direction);
-  for (const p of line) {
-    if (p.length >= reach) break;
-    const t = p.length/reach;
-    const shift = radius*(1-t)**2*(1+2*t);
-    p.x += shift*(along*c-across*s);
-    p.y += shift*(along*s+across*c);
-  }
-}
-
 // Pressure here follows the stroke's intent, independent of the speed plan.
 function command(line, settings, density, phase) {
-  const {mode, pressure, care, variation} = settings;
+  const {mode, pressure, variation} = settings;
   const brush = mode==='brush', quick = mode==='quick';
   const tip = line.ending;
   const stop = tip==='止め', dot = tip==='点', hook = tip==='はね';
@@ -66,7 +17,7 @@ function command(line, settings, density, phase) {
   let heel = line.at(-1);
   if (hook) for (const p of line) if (span-p.length < 17 && p.y > heel.y) heel = p;
   const hookLength = Math.max(4,span-heel.length);
-  const duration = (quick ? 43+span*1.12 : brush ? 105+span*3.08 : 78+span*1.97) * (.85+.32*care);
+  const duration = (quick ? 43+span*1.12 : brush ? 105+span*3.08 : 78+span*1.97);
   for (let i=0; i<line.length; i++) {
     const p = line[i], t = p.length/span;
     const entry = (1-t)**6, exit = t**6;
@@ -124,7 +75,7 @@ export function execute(items, settings) {
       Object.assign(line, {mode, ending:target.ending, kana:target.kana});
       lines.push(line);
       const random = noise(seedAt(seed, k+85));
-      deviations(line, strength*(line.kana ? 1.23 : .86), random);
+      aim(line,targets,k,seed,settings);
       if (slip && char==='木' && !k) for (const p of line) { p.x += 3; p.y += 2; }
       if (arrival) anticipate(line, arrival, strength, true);
       const last = k===targets.length-1;
@@ -132,12 +83,11 @@ export function execute(items, settings) {
       const path = air && dest && flight(line, dest, last ? next.inkX-item.inkX : 0, state.tempo);
       if (path) anticipate(line, path.out, strength, false);
       if (correction) correct(targets,lines,k,care);
-      placeTip(line,targets,k,seed,strength*settings.landing);
       measure(line);
       command(line,settings,density,Math.PI*random());
       follow(line,{
         pressure:state.pressure, tempo:state.tempo, phase:Math.PI*random(),
-        variation:state.amount, care, inertia, elasticity,
+        variation:state.amount, inertia, elasticity,
       });
       const gap = (last ? 142 : 62)/(state.ease*state.tempo);
       line.wait = (path ? path.ms : gap) + (last ? item.rest : 0);
