@@ -5,7 +5,7 @@ import {execute} from './hand.js';
 
 export const defaults = {
   seed:314, take:1, mode:'pen', care:.58, pressure:.46, variation:.86,
-  memory:true, air:true, correction:true, inertia:true, elasticity:true,
+  landing:.60, memory:true, air:true, correction:true, inertia:true, elasticity:true,
   columns:12, paired:false, slip:false,
 };
 

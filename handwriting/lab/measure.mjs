@@ -170,3 +170,24 @@ for (const [mode,name] of Object.entries(modes)) {
   assert.ok(median(same)>0 && median(same)<median(other));
   console.log('| '+name+' | 春の風、花がゆれる。 | '+median(same).toFixed(3)+' | '+median(other).toFixed(3)+' |');
 }
+
+// In each pair the writing conditions match except for the extra landing shift.
+console.log('\n| 書き方 | 始点の移動量の中央値 | 三の全画 | がの濁点 |');
+console.log('| --- | --- | ---: | ---: |');
+for (const [mode,name] of Object.entries(modes)) {
+  const bars=[], dots=[];
+  for (const seed of seeds) {
+    const sample = plan('三が',{mode,seed}).items;
+    const base = plan('三が',{mode,seed,landing:0}).items;
+    for (const [i,item] of sample.entries()) {
+      for (const [k,line] of item.lines.entries()) {
+        const a = line[0], b = base[i].lines[k][0];
+        const distance = Math.hypot(a.x-b.x,a.y-b.y);
+        if (i===0) bars.push(distance);
+        else if (k>=3) dots.push(distance);
+      }
+    }
+  }
+  assert.ok(median(bars)>median(dots) && median(dots)>0);
+  console.log('| '+name+' | ずれ 0 と 60 | '+median(bars).toFixed(3)+' | '+median(dots).toFixed(3)+' |');
+}

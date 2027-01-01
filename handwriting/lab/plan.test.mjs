@@ -95,3 +95,45 @@ test('normalize kana, preserve blank lines and report missing code points once',
   assert.deepEqual(missing,['🐈','🦉']);
   assert.equal(rows,3);
 });
+
+test('each stroke gets a reproducible landing that fades out before mid-stroke', () => {
+  for (const mode of ['pen','quick','brush']) {
+    function offsets(take, landing) {
+      // Disable inertia to measure the placement command itself.
+      const options = {mode,take,inertia:false};
+      const base = plan('三三',{...options,landing:0}).items;
+      const trial = plan('三三',{...options,landing}).items;
+      return trial.flatMap((item,i)=>{
+        assert.deepEqual(item.old,base[i].old);
+        return item.lines.map((line,k)=>{
+          const reference = base[i].lines[k];
+          const dx = line[0].x-reference[0].x, dy = line[0].y-reference[0].y;
+          assert.ok(Math.hypot(dx,dy) > 0);
+          for (let j=Math.ceil(line.length/2); j<line.length; j++) {
+            assert.deepEqual(xy(line[j]),xy(reference[j]));
+          }
+          return [dx,dy];
+        });
+      });
+    }
+    const first = offsets(1,1), second = offsets(2,1);
+    assert.equal(new Set(first.map(String)).size,6);
+    assert.deepEqual(first,offsets(1,1));
+    offsets(1,.5).forEach(([x,y],i)=>{
+      assert.notDeepEqual(first[i],second[i]);
+      assert.ok(Math.hypot(2*x-first[i][0],2*y-first[i][1]) < 1e-9);
+    });
+  }
+});
+
+test('dots, closed loops and connected strokes stay close to their intended contacts', () => {
+  for (let seed=1; seed<=16; seed++) {
+    const settings = {seed,care:0,variation:1,mode:'quick',air:false,inertia:false,correction:false};
+    const draw = landing => plan('がぱ木。',{...settings,landing}).items;
+    const baseline = draw(0), shifted = draw(1);
+    for (const [i,k] of [[0,3],[0,4],[1,3],[2,2],[2,3],[3,0]]) {
+      const a = shifted[i].lines[k][0], b = baseline[i].lines[k][0];
+      assert.ok(Math.hypot(a.x-b.x,a.y-b.y) < 2.6);
+    }
+  }
+});

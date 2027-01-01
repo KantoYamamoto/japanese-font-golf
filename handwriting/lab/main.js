@@ -79,8 +79,13 @@ function mount() {
 
 function inspect() {
   const probe = $('#probe');
-  probe.hidden = !options.paired && !options.slip;
-  if (options.paired) {
+  probe.hidden = !options.paired && !options.slip && sample!==$('#starts');
+  if (sample===$('#starts')) {
+    const control = plan(editor.value,{...options,landing:0}).items[0].lines;
+    const variants = page.items[0].lines.map((line,k)=>
+      [(k+1)+'画目',[line],control[k][0],line[0]]);
+    crops(probe,'「三」の書き始めを拡大',variants,null,16);
+  } else if (options.paired) {
     const variants = ['あい','あの','あ。'].map((caption,i)=>[caption, page.items[2*i].lines]);
     const tip = variants[0][1].at(-1).at(-1);
     crops(probe,'「あ」の払いを拡大',variants,tip,16);
@@ -108,7 +113,8 @@ function render() {
   const hint = $('#hint');
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
     options.slip ? '試作版では、109単位四方の「木」の横画を右に3、下に2ずらしています。「書きながらの補正」を切り替えると、縦画と払いが動きます。' :
-    sample===sampleButtons[3] ? '「揺れの記憶」を切り替えて、隣の字との太さや大きさの関係を比べてください。' : '';
+    sample===$('#starts') ? '下の拡大図では、十字が「書き始めのずれ」を0にした位置、赤い点が実際の始点です。書き直すと画ごとに動きます。' :
+    sample===$('#repeat') ? '「揺れの記憶」を切り替えて、隣の字との太さや大きさの関係を比べてください。' : '';
   hint.hidden = !hint.textContent;
   inspect();
   before = draw(page,false);

@@ -82,12 +82,12 @@ export function download(page,settings) {
   setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 
-// Use one window for every crop. Re-centering each tip would hide the shift.
-export function crops(container, title, variants, focus, size) {
+// Anchor each window to the control point, never to the moving tip.
+export function crops(container, title, variants, center, size) {
   const heading = document.createElement('h3');
   heading.textContent = title;
   container.replaceChildren(heading);
-  for (const [caption,lines] of variants) {
+  for (const [caption,lines,focus=center,marker] of variants) {
     const fig = document.createElement('figure');
     const label = document.createElement('figcaption');
     label.textContent = caption;
@@ -96,6 +96,8 @@ export function crops(container, title, variants, focus, size) {
     const x=focus.x, y=focus.y;
     tag('path',{d:'M'+(x-size/2)+' '+y+'h'+size+'M'+x+' '+(y-size/2)+'v'+size,fill:'none',
       stroke:'#ae3d2f','stroke-opacity':.64,'stroke-width':size/145,'stroke-dasharray':size/38},svg);
+    if (marker) tag('circle',{cx:marker.x,cy:marker.y,r:size/35,fill:'#de4226',
+      stroke:'white','stroke-width':size/105},svg);
     fig.append(svg,label);
     container.append(fig);
   }

@@ -12,7 +12,7 @@ from train import COMPONENTS, KANA, aligned, load, ordered, resample
 
 
 def profile(paths):
-    """Measure deviations normal to the mean stroke, after the joint shape model."""
+    """Measure residual width along the initial tangent and across the stroke."""
     count = len(paths[0])
     matrix = np.concatenate(paths, axis=1).reshape(count, -1)
     centered = matrix - matrix.mean(0)
@@ -21,6 +21,7 @@ def profile(paths):
     cuts = np.cumsum([p.shape[1] for p in paths[:-1]])
     parts = np.split(residual.reshape(count, -1, 2), cuts, axis=1)
     variances = []
+    starts = []
     pairs = []
     for stroke, delta in zip(paths, parts, strict=True):
         mean = stroke.mean(0)
@@ -28,12 +29,14 @@ def profile(paths):
         tangent = np.gradient(mean, axis=0)
         normal = tangent[:, ::-1] * [-1, 1] / np.linalg.norm(tangent, axis=1, keepdims=True)
         offset = (delta * normal).sum(axis=2)
+        along = delta[:, 0] @ (tangent[0] / np.linalg.norm(tangent[0]))
+        starts.append(along.var(ddof=1))
         # Interpolate variances, not displacements. Smoothing the latter would
         # reduce the variance at interior positions but leave both ends intact.
         variances.append(np.interp(np.linspace(0, distance[-1], 5), distance,
                                    offset.var(axis=0, ddof=1)))
         pairs.append(np.stack([offset[:, :-1].ravel(), offset[:, 1:].ravel()]))
-    return np.mean(variances, axis=0), np.concatenate(pairs, axis=1)
+    return np.mean(variances, axis=0), np.concatenate(pairs, axis=1), np.mean(starts)
 
 
 def relative_width(variance):
@@ -42,6 +45,7 @@ def relative_width(variance):
 
 def analyze(data):
     stats, controls, pairs = [], [], []
+    starts, control_starts = [], []
     for rows in data.values():
         # A centered set of four samples fits entirely in three components.
         if len(rows) <= COMPONENTS + 1:
@@ -49,13 +53,16 @@ def analyze(data):
         examples = [ordered(*row) for row in rows]
         groups = list(zip(*examples, strict=True))
         paths = [aligned(g) for g in groups]
-        variance, neighbors = profile(paths)
+        variance, neighbors, along = profile(paths)
+        starts.append(along)
         stats.append(variance)
         pairs.append(neighbors)
         # Check sensitivity to turn alignment with a simple arc-length grid.
         uniform = [np.array([resample(p, a.shape[1]) for p in g])
                    for g, a in zip(groups, paths, strict=True)]
-        controls.append(profile(uniform)[0])
+        control, _, control_along = profile(uniform)
+        controls.append(control)
+        control_starts.append(control_along)
 
     # Give each character equal weight, and each of its strokes equal weight.
     stats = np.array(stats)
@@ -64,6 +71,8 @@ def analyze(data):
     print(f"{len(stats)} kana with residual variation")
     print("Relative normal spread at stroke quarters:", width.round(3))
     print("Arc-length alignment only:", control.round(3))
+    print("Start tangent/normal spread ratio:", round(np.sqrt(np.mean(starts)/stats[:, 0].mean()), 3))
+    print("Arc-length alignment ratio:", round(np.sqrt(np.mean(control_starts)/np.mean(controls, axis=0)[0]), 3))
     print("Adjacent control-point correlation:", round(np.corrcoef(np.hstack(pairs))[0, 1], 3))
 
     # Hold out one entire kana at a time. Compare the relative profile only,

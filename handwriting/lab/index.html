@@ -41,9 +41,10 @@
       </div>
       <div class="samples" aria-label="例文を選ぶ">
         <span>例文</span><button data-sample="春の風、花がゆれる。">春の風</button>
+        <button data-sample="三本の線。" id="starts">書き始め</button>
         <button data-sample="あい　あの　あ。" id="pair">あい・あの・あ。</button>
         <button data-sample="木木木木木" id="tree">木の補正</button>
-        <button data-sample="ああああ、ああああ。">同じ字の連続</button>
+        <button data-sample="ああああ、ああああ。" id="repeat">同じ字の連続</button>
       </div>
       <p id="hint" hidden></p>
       <p id="status" role="status">筆跡を読み込んでいます…</p>
@@ -96,6 +97,9 @@
     </section>
     <section>
       <h2>試作版の設定</h2>
+      <div class="sliders">
+        <label>書き始めのずれ <output for="landing">60</output><input type="range" id="landing" value="60"></label>
+      </div>
       <div id="effects">
         <label><input type="checkbox" id="air" checked>空筆</label>
         <label><input type="checkbox" id="correction" checked>書きながらの補正</label>
@@ -111,6 +115,7 @@
       <p>「書き直す」で、同じ書き手がもう一度書きます。書き手の番号を変えると、傾きや字の大きさなどの癖も変わります。番号は架空の書き手を決める乱数シードです。</p>
       <p>「重ねる」と従来版は藍色、試作版は朱色で表示します。再生では両方を同時に書き始めます。字を選ぶと拡大できます。保存の対象は試作版の全文です。</p>
       <dl>
+        <dt>書き始めのずれ</dt><dd>一画ごとにペンを下ろす位置を少し変え、最初のうちに元の軌道に戻します。短い点やほかの画とつながる場所では控えめにします。0にすると、この追加のずれだけが消えます。</dd>
         <dt>空筆</dt><dd>紙を離れたペンの移動を計算し、前の画の終わりと次の画の入りを変えます。</dd>
         <dt>書きながらの補正</dt><dd>先に書いた画のずれに合わせ、後の画が交わる位置を調整します。</dd>
         <dt>揺れの記憶</dt><dd>書き手の癖を保ち、傾き、大きさ、筆圧、テンポを数文字かけて変えます。句読点や改行では一息つきます。</dd>

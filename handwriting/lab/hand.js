@@ -23,6 +23,37 @@ function deviations(line, scale, random) {
   }
 }
 
+// Vary the point of contact without translating the rest of the stroke.
+// A new stream keeps the grip, timing commands and other strokes reproducible.
+function placeTip(line, targets, index, seed, strength) {
+  if (!strength) return;
+  const target = targets[index], start = target[0], end = target.at(-1);
+  const turn = target.find(p => p.fold > .5);
+  const reach = Math.min(20, .42*end.length, turn?.length ?? Infinity);
+  // Limit motion at joins and where a closed loop meets its own start.
+  let near = Math.hypot(start.x-end.x, start.y-end.y);
+  for (const other of targets) {
+    if (other === target) continue;
+    for (const p of other) {
+      const x = p.x-start.x, y = p.y-start.y;
+      if (Math.abs(x)<7 && Math.abs(y)<7) near = Math.min(near,Math.hypot(x,y));
+    }
+  }
+  const room = Math.min(1,.18+.82*near/7) * (line.ending==='点' ? .45 : 1);
+  const radius = strength*room*.14*reach;
+  const random = noise(seedAt(seed, 180+index));
+  // Pooled kana starts spread about 1.2 times more along the stroke.
+  const along = 1.2*(random()+random())/2, across = (random()+random())/2;
+  const c = Math.cos(start.direction), s = Math.sin(start.direction);
+  for (const p of line) {
+    if (p.length >= reach) break;
+    const t = p.length/reach;
+    const shift = radius*(1-t)**2*(1+2*t);
+    p.x += shift*(along*c-across*s);
+    p.y += shift*(along*s+across*c);
+  }
+}
+
 // Pressure here follows the stroke's intent, independent of the speed plan.
 function command(line, settings, density, phase) {
   const {mode, pressure, care, variation} = settings;
@@ -100,6 +131,7 @@ export function execute(items, settings) {
       const path = air && dest && flight(line, dest, last ? advance : 0, state.tempo);
       if (path) anticipate(line, path.out, strength, false);
       if (correction) correct(targets,lines,k,care);
+      placeTip(line,targets,k,seed,strength*settings.landing);
       measure(line);
       command(line,settings,density,Math.PI*random());
       follow(line,{
