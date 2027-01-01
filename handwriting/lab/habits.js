@@ -1,4 +1,4 @@
-import {noise, seedAt} from './rhythm.js';
+import {noise, reference, seedAt} from './rhythm.js';
 import {measure} from './skeleton.js';
 
 // In き and さ the hook can reach back towards the start of the lower bowl.
@@ -21,11 +21,11 @@ function bowlGap(hook, bowl, amount) {
 
 // These are design rules. Each writer uses the same preferences across
 // letters, tools and takes, including when a component recurs in a kanji.
-export function personalize(char, lines, {seed, variation}) {
+export function personalize(char, lines, {seed}) {
   const kanji = /\p{Unified_Ideograph}/u.test(char);
-  if (!variation || !lines.length || !(kanji || /[ぁ-ゖァ-ヺ]/u.test(char))) return;
+  if (!lines.length || !(kanji || /[ぁ-ゖァ-ヺ]/u.test(char))) return;
   const random = noise(seedAt(seed,900));
-  const [roundness,close,bow,flare,sweep] = Array.from({length:5},()=>variation*random());
+  const [roundness,close,bow,flare,sweep] = Array.from({length:5},()=>reference*random());
   const base = char.normalize('NFD')[0];
   const i = base==='き' ? 2 : base==='さ' ? 1 : -1;
   if (i>=0 && lines[i+1]) bowlGap(lines[i],lines[i+1],close);

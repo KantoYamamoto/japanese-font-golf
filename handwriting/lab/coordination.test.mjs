@@ -23,13 +23,15 @@ test('the whole-kana fit preserves the selected writer and pen-down count',()=>{
 });
 
 test('only the compressed kana mode uses the extra shape correction',()=>{
-  for (const settings of [{raw:true},{structure:0},{flow:0},{variation:0}]) {
+  for (const settings of [{raw:true},{structure:0},{flow:0}]) {
     assert.deepEqual(draw('あてい',settings),draw('あてい',{...settings,coordination:false}));
   }
   const prior = {coordination:false,pressureMotion:false};
-  for (const settings of [{flow:0},{variation:0}]) {
-    assert.deepEqual(draw('あてい',settings),draw('あてい',{...settings,...prior}));
-  }
+  assert.deepEqual(draw('あてい',{flow:0}),draw('あてい',{flow:0,...prior}));
+  // Calibration now applies to the writer's base shape too.
+  const fixed = draw('あてい',{variation:0});
+  assert.notDeepEqual(fixed,draw('あてい',{variation:0,...prior}));
+  assert.deepEqual(fixed,draw('あてい',{variation:0,take:2}));
 });
 
 test('grip changes the width inside a stroke without resampling the path',()=>{

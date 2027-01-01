@@ -89,6 +89,11 @@ function mount() {
     short = $('#structure').value;
     lower = '字形の変化 '+short;
     description = detail = '試作版';
+  } else if (baseline.value==='steady') {
+    upper = '揺れの強さ 0';
+    short = $('#variation').value;
+    lower = '揺れの強さ '+short;
+    description = detail = methodName(options.raw);
   } else if (baseline.value==='prior') {
     upper = '調整前';
     lower = '調整後';
@@ -226,6 +231,7 @@ function inspect() {
 
 function controlFor(settings) {
   if (sample===structureSample) return plan(editor.value,{...settings,structure:0});
+  if (baseline.value==='steady') return plan(editor.value,{...settings,variation:0});
   if (baseline.value==='prior') return plan(editor.value,{...settings,coordination:false,pressureMotion:false});
   if (baseline.value==='previous') return plan(editor.value,{...settings,flow:0});
   if (baseline.value==='stroke') return plan(editor.value,{...settings,gestures:false});
@@ -250,7 +256,7 @@ function comparisonHint() {
   const other = baseline.value==='other', straight = baseline.value==='straight';
   const levels = [];
   if (!options.variation) levels.push('「揺れの強さ」');
-  if (!options.flow && baseline.value!=='reach') levels.push('「筆の流れ」');
+  if (!options.flow && !['reach','steady'].includes(baseline.value)) levels.push('「筆の流れ」');
   if (['reach','stroke'].includes(baseline.value) && !options.reach) levels.push('「運筆の長さのずれ」');
   if (other && !options.structure) levels.push('「字形の変化」');
   if (straight && !options.parallel) levels.push('「平行線のずれ」');
@@ -289,6 +295,7 @@ function render() {
   const hint = $('#hint');
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
     sample===writerSample ? '下の拡大図で、同じ書き手の次の回と、別の書き手を比べてください。「あ」の縦画の傾きや「い」の左右の長さが手がかりです。' :
+    !equal && baseline.value==='steady' ? '上段はこの書き手の基準の字です。「書き直す」を押すと下段だけが変わります。' :
     !equal && baseline.value==='prior' ? '上段は「画の組み合わせを補正」と「実筆の筆圧変化」をオフにしています。下段の設定を切り替えると効果を個別に比べられます。' :
     sample===$('#starts') && baseline.value==='reach' ? '「三」の各画で、十字はずれ0の終点、赤い点は今の終点です。数字はずれ0と比べた始点から終点までの直線距離の変化です。' :
     !equal && baseline.value==='uniform' ? '下段では、字や画に合わせて書き始めの位置と一画の長さの揺れ方を変えます。「重ねる」で差を比べてください。' :

@@ -67,13 +67,13 @@ function profile(line,char,index,key,settings) {
   const row = line.kana && shapes.get(kana+index);
   const han = !row && /\p{Unified_Ideograph}/u.test(char);
   if (!row && !han) return;
-  // Reuse one draw across the whole stroke. The stable component belongs
-  // to this writer; only the other part varies between repetitions.
+  // A writer varies some motion axes more than others. Modulate the
+  // spread, keeping every axis centered even at maximum variation.
   const stream = 1700+32*kana.codePointAt(0)+index;
   const writer = noise(seedAt(settings.seed,stream)), fresh = noise(seedAt(key,stream));
   const stable = settings.habits && settings.memory ? .48 : 0;
-  const z = Array.from({length:han?4:axes},()=>Math.sqrt(3)*
-    (stable*writer()+Math.sqrt(1-stable*stable)*fresh()));
+  const scale = Math.sqrt(3/(1+stable*stable/3));
+  const z = Array.from({length:han?4:axes},()=>scale*(1+stable*writer())*fresh());
   if (han) return turn(line,z);
   const cuts = register(line,row.windows);
   if (!cuts) return;

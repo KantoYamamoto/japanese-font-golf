@@ -52,7 +52,7 @@ export function coordinateKana(char,strokes,settings) {
   // The fit targets the compressed skeleton only. Trace interpolation has
   // a different covariance and already includes the original vertices.
   if (!model || !settings.coordination || settings.raw) return;
-  const gain = Math.min(1,settings.structure/.8,settings.flow/.75,settings.variation/.86);
+  const gain = Math.min(1,settings.structure/.8,settings.flow/.75);
   if (!gain) return;
   const lines = strokes.slice(0,model.count);
   const data = sample(lines,model);

@@ -1,15 +1,15 @@
-import {noise, seedAt} from './rhythm.js';
+import {noise, reference, seedAt} from './rhythm.js';
 
 // Decode a fresh set of proportions from the occurrence seed. All letters
 // share the same five parameters. Kana reuse their three learned shape axes.
 export function generateStructure(char, key, {structure,variation,care,flow=0}, rhythm) {
-  if (!structure || !variation || !/[\p{L}\p{N}]/u.test(char)) return;
+  if (!structure || (!variation && !rhythm) || !/[\p{L}\p{N}]/u.test(char)) return;
   const random = noise(seedAt(key,1000+char.codePointAt(0)));
-  const amount = structure*variation;
-  const width = .21*random(), center = .25*random(), level = .30*(1-.72*care)*random();
-  const taper = .14*random(), balance = .12*random();
-  const offsets = /[ぁ-ゖ]/u.test(char) ? Array.from({length:3},()=>random()*amount*1.15) : null;
-  const shape = {key,width,center,level,taper,balance,amount,offsets};
+  const draw = () => variation*random();
+  const width = .21*draw(), center = .25*draw(), level = .30*(1-.72*care)*draw();
+  const taper = .14*draw(), balance = .12*draw();
+  const offsets = /[ぁ-ゖ]/u.test(char) ? Array.from({length:3},()=>draw()*structure*1.15) : null;
+  const shape = {key,width,center,level,taper,balance,structure,offsets};
   // The kana shape samples already encode width relative to height.
   if (offsets) shape.width = 0;
   if (offsets && flow) {
@@ -21,11 +21,11 @@ export function generateStructure(char, key, {structure,variation,care,flow=0}, 
     // A feature can be stable for one writer and more variable for another.
     // Keep the center and the sides coupled so shared junctions stay joined.
     const {drive,lateral,vertical} = rhythm;
-    shape.center += flow*(.09*lateral+.065*drive-(.22-.21*lateral)*center);
-    shape.level += flow*(.08*vertical-.044*drive-(.19-.16*vertical)*level);
-    shape.width += flow*(.075*lateral-.34*width-.048*drive);
-    shape.taper += flow*(.052*vertical-.18*taper);
-    shape.balance += flow*(.043*lateral-.21*balance);
+    shape.center += flow*(reference*(.09*lateral+.065*drive)-(.22-.21*lateral)*center);
+    shape.level += flow*(reference*(.08*vertical-.044*drive)-(.19-.16*vertical)*level);
+    shape.width += flow*(reference*(.075*lateral-.048*drive)-.34*width);
+    shape.taper += flow*(reference*.052*vertical-.18*taper);
+    shape.balance += flow*(reference*.043*lateral-.21*balance);
   }
   return shape;
 }
@@ -33,7 +33,7 @@ export function generateStructure(char, key, {structure,variation,care,flow=0}, 
 // Map all strokes together, including both sides of every intersection.
 // The parabolas move the middle while leaving opposite edges in place.
 export function reshape(lines, shape) {
-  const {width,center,level,taper,balance,amount} = shape;
+  const {width,center,level,taper,balance,structure} = shape;
   let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
   for (const line of lines) for (const p of line) {
     left = Math.min(left,p.x);
@@ -42,7 +42,7 @@ export function reshape(lines, shape) {
     bottom = Math.max(bottom,p.y);
   }
   const w = Math.max(1,(right-left)/2), h = Math.max(1,(bottom-top)/2);
-  const strength = amount*Math.min(1,Math.sqrt(7/lines.length));
+  const strength = structure*Math.min(1,Math.sqrt(7/lines.length));
   // Reserve room for the landing and the nib around tall or wide letters.
   const xRoom = Math.max(0,Math.min(1,(48-w)/10));
   const yRoom = Math.max(0,Math.min(1,(48-h)/10));

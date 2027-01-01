@@ -70,3 +70,36 @@ test('the opening あ keeps the narrow writer’s proportions and varies across 
     assert.ok(Math.max(...widths)-Math.min(...widths)>.06);
   }
 });
+
+test('zero spread keeps the writer but never samples a new letter',()=>{
+  const text = 'あきがっれるの。三木日';
+  for (const raw of [false,true]) for (const memory of [false,true]) {
+    for (const habits of [false,true]) {
+      const draw = (take,seed=314)=>plan(text,{raw,variation:0,take,seed,memory,habits})
+        .items.map(item=>item.lines);
+      const first = draw(1);
+      assert.deepEqual(first,draw(2));
+      if (memory && habits) {
+        const other = draw(1,11);
+        for (const i of [0,4,9]) assert.notDeepEqual(first[i],other[i]);
+      }
+    }
+  }
+});
+
+test('the slider changes the spread around a writer, keeping the mean close',()=>{
+  const mean = values=>values.reduce((a,b)=>a+b,0)/values.length;
+  for (const mode of ['pen','brush','quick']) for (const raw of [false,true]) {
+    const sample = (variation,take)=>ratio(plan('あの',{mode,variation,take,raw}).items[0].lines);
+    const base = sample(0,1);
+    let previous = 0;
+    for (const variation of [.5,1]) {
+      const widths = Array.from({length:48},(_,i)=>sample(variation,i+1));
+      const center = mean(widths);
+      const sd = Math.sqrt(mean(widths.map(w=>(w-center)**2)));
+      assert.ok(Math.abs(center-base)<.035,mode+' mean drift '+(center-base));
+      assert.ok(sd>previous+.005,mode+' spread '+sd);
+      previous = sd;
+    }
+  }
+});

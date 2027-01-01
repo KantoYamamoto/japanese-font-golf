@@ -21,7 +21,7 @@ if (pos!==data.length || offset!==offsets.length) throw Error('Invalid pen-down 
 // measured center, before the hand aims and adjusts for nearby contacts.
 export function balanceKana(char,lines,settings) {
   const row = kana.get(char);
-  const weight = Math.min(1,settings.flow/.75,settings.variation/.86,settings.structure/.8);
+  const weight = Math.min(1,settings.flow/.75,settings.structure/.8);
   if (!row || !settings.learnedAim || !weight) return;
   const body = lines.slice(0,row.count);
   let l=Infinity, r=-Infinity, top=Infinity, bottom=-Infinity;

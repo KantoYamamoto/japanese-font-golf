@@ -7,7 +7,8 @@ import {plan} from './plan.js';
 installKanji(Uint8Array.from(readFileSync(new URL('../kanji.bin',import.meta.url))).buffer);
 
 test('scale kanji and hiragana about their centers without scaling the pen',()=>{
-  const render = proportions=>plan('木のがア。',{proportions,variation:0,inertia:false,
+  // Isolate the scale from fixed writer warps, which now persist at zero.
+  const render = proportions=>plan('木のがア。',{proportions,variation:0,habits:false,memory:false,flow:0,inertia:false,
     elasticity:false,air:false,correction:false}).items;
   // Endpoints are preserved even if the scaled curve needs a different
   // number of subdivisions, so compare the chord rather than polyline length.

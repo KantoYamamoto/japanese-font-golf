@@ -1,4 +1,4 @@
-import {noise,seedAt} from './rhythm.js';
+import {noise,reference,seedAt} from './rhythm.js';
 
 // Work along the bars (u) and across the gaps (v). A folded stroke
 // can contribute both the top and the right edge of a box.
@@ -69,9 +69,13 @@ function vary(lines,u,v,style,fresh,strength) {
 
 export function varyParallel(lines,key,settings) {
   const {parallel,flow,variation,care,mode,seed,habits} = settings;
-  const strength = parallel*flow*variation*(.40+1.75*(1-care))*(mode==='quick' ? 1.15 : 1);
+  const strength = parallel*flow*(.40+1.75*(1-care))*(mode==='quick' ? 1.15 : 1);
   if (!strength || lines.length<2) return;
-  const style = habits ? seed : key;
-  vary(lines,'x','y',noise(seedAt(style,919)),noise(seedAt(key,920)),strength);
-  vary(lines,'y','x',noise(seedAt(style,921)),noise(seedAt(key,922)),strength*.72);
+  function stream(id,stable=false) {
+    const fixed = stable && habits;
+    const random = noise(seedAt(fixed ? seed : key,id));
+    return ()=>(fixed ? reference : variation)*random();
+  }
+  vary(lines,'x','y',stream(919,true),stream(920),strength);
+  vary(lines,'y','x',stream(921,true),stream(922),strength*.72);
 }

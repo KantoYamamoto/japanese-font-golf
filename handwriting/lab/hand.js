@@ -3,7 +3,7 @@ import {follow,retime} from './dynamics.js';
 import {correct} from './correction.js';
 import {anticipate, flight} from './flight.js';
 import {measure} from './skeleton.js';
-import {noise, seedAt} from './rhythm.js';
+import {noise, reference, seedAt} from './rhythm.js';
 import {allowSlip} from './slips.js';
 import {shapeGesture} from './gestures.js';
 
@@ -20,7 +20,7 @@ function command(line, settings, density, phase, rhythm) {
   const hookLength = Math.max(4,span-heel.length);
   const duration = (quick ? 43+span*1.12 : brush ? 105+span*3.08 : 78+span*1.97);
   const flow = rhythm?.flow || 0;
-  const impulse = rhythm ? .46*rhythm.release + .32*rhythm.drive + .22*Math.sin(phase) : 0;
+  const impulse = rhythm ? .46*rhythm.release + .32*rhythm.drive + .22*variation/reference*Math.sin(phase) : 0;
   // A hard point leaves most of a long kana stroke at full width. Changing
   // the lift onset preserves the writer's release while allowing a short flick.
   const release = flow*((brush ? 1.7 : quick ? 3.1 : 5.8) - 1.6*impulse);
@@ -74,7 +74,10 @@ export function execute(items, settings) {
     const {targets, state, advance, char, seed} = item;
     const lines = item.lines = [];
     const density = Math.min(1,Math.sqrt(6.2/targets.length));
-    const strength = state.amount*state.ease*density;
+    // Travel between two strokes of one letter belongs to its basic
+    // form. An adjacent letter only perturbs the exit and next landing.
+    const within = reference*.86*state.ease*density;
+    const between = .5*state.amount*state.ease*density;
     const next = items[i+1];
     const connects = next && next.row===item.row && next.index===item.index+1 && !item.rest;
     for (const [k,target] of targets.entries()) {
@@ -85,11 +88,11 @@ export function execute(items, settings) {
       shapeGesture(line,char,k,seed,settings);
       aim(line,targets,k,seed,settings,char);
       if (slip && char==='木' && !k) for (const p of line) { p.x += 3; p.y += 2; }
-      if (arrival) anticipate(line, arrival, strength, true);
+      if (arrival) anticipate(line, arrival, k ? within : between, true);
       const last = k===targets.length-1;
       const dest = last ? (connects && next.targets[0]) : targets[k+1];
       const path = air && dest && flight(line, dest, last ? next.inkX-item.inkX : 0, state.tempo);
-      if (path) anticipate(line, path.out, strength, false);
+      if (path) anticipate(line, path.out, last ? between : within, false);
       if (correction) correct(targets,lines,k,care);
       measure(line);
       command(line,settings,density,Math.PI*random(),state.rhythm);

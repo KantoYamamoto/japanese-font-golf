@@ -9,6 +9,7 @@ import {blendTraces} from './trace-blend.js';
 import {varyParallel} from './parallel.js';
 import {balanceKana} from './stroke-profile.js';
 import {coordinateKana} from './coordination.js';
+import {reference} from './rhythm.js';
 
 const small = 'ぁぃぅぇぉゃゅょっゎ';
 const marks = {
@@ -25,7 +26,8 @@ function curves(char, random, amount, shape, settings) {
   const key = 'あいうえおやゆよつわ'[tiny] ?? base;
   const paths = blendTraces(key,shape,settings);
   const sample = !paths && variationFor(key,shape,settings);
-  const mix = paths ? Math.min(1,2*shape.amount*settings.flow) : 0;
+  const mix = paths ? Math.min(1,2*settings.structure*settings.flow*
+    (settings.memory && settings.habits ? reference : settings.variation)) : 0;
   const guide = mix<1 && predict(key,random,amount,sample?.offsets ?? shape?.offsets,sample?.residual);
   const learned = paths || guide;
   if (learned) {
@@ -94,18 +96,21 @@ function fadeTrace(line,guide,mix) {
 
 export function skeleton(char, state, random, settings, shape, key) {
   const {mode} = settings;
-  const strokes = curves(char, random, state.amount*.78, shape, settings);
+  const formAmount = state.formAmount ?? state.amount;
+  const strokes = curves(char, random, formAmount*.78, shape, settings);
   const han = /\p{Unified_Ideograph}/u.test(char);
   // Scale the skeleton, including dakuten, around a slightly lowered center.
   // The nib keeps its physical width across scripts.
   const scale = !settings.proportions ? 1 : han ? 1.045 : strokes[0]?.kana ? .865 : 1;
   // Keep the original model at its reference setting for all care levels.
-  const warp = han && makeWarp(random, state.amount*.75, .58, strokes.length);
+  const warp = han && makeWarp(random, formAmount*.75, .58, strokes.length);
   const quick = mode === 'quick';
   // Both axes use the same scale. A quicker hand changes the slant
   // and the rise of the line, while the glyph supplies its proportions.
   const slant = state.tilt + (quick ? .19 : mode==='brush' ? .006 : .045);
   const rise = (quick ? .104 : .035) + state.rise;
+  const kana = strokes[0]?.kana;
+  const cx = 54.5 + state.dx, cy = 54.5 + state.dy + 11*(1-scale);
   const lines = strokes.map(({key,points,tiny,accent,guide,mix}) => {
     const project = (x,y) => {
       if (warp) [x,y] = warp(x,y);
@@ -114,8 +119,8 @@ export function skeleton(char, state, random, settings, shape, key) {
       if (key==='!' || key==='?') x = .65*x - 8;
       const u = x-54.5, v = y-54.5;
       return {
-        x:54.5 + scale*(state.size*u - slant*v) + state.dx,
-        y:54.5 + scale*(state.size*v - rise*u) + state.dy + 11*(1-scale),
+        x:cx + scale*(state.size*u - (kana ? 0 : slant*v)),
+        y:cy + scale*(state.size*v - (kana ? 0 : rise*u)),
       };
     };
     const line = flatten(points,project);
@@ -134,10 +139,15 @@ export function skeleton(char, state, random, settings, shape, key) {
     return line;
   });
   if (shape && lines.length) reshape(lines,shape);
-  if (strokes[0]?.kana) {
+  if (kana) {
     balanceKana(strokes[0].key,lines,settings);
     coordinateKana(strokes[0].key,lines,settings);
-    protectAspect(strokes[0].key,lines);
+    protectAspect(strokes[0].key,lines,shape,settings);
+    for (const line of lines) for (const p of line) {
+      const x = p.x-cx, y = p.y-cy;
+      p.x -= slant*y/state.size;
+      p.y -= rise*x/state.size;
+    }
   }
   if (han && settings.parallel) varyParallel(lines,key,settings);
   return lines.map((line,i) => {

@@ -1,3 +1,7 @@
+// Strength used to fit the writer model. Keep its scale independent of
+// the slider, which controls only deviations around this writer.
+export const reference = .86;
+
 // The writer is stable across takes. Numbering random streams by position keeps
 // comparisons paired when a suffix changes or one mechanism is disabled.
 export function seedAt(seed, index) {
@@ -22,7 +26,7 @@ export function writer(settings) {
   // letters, and how soon they release the nib persist across takes.
   const style = noise(seedAt(seed,804));
   const [lateral,vertical,spacing,release,lean] = Array.from({length:5},()=>settings.habits ? style() : 0);
-  const flow = (settings.flow || 0)*variation;
+  const flow = (settings.flow || 0)*reference;
   const slow = Array(6).fill(0);
   let retention = 0;
   return {
@@ -36,13 +40,18 @@ export function writer(settings) {
       const values = slow.map((previous,i) => {
         const step = (change()+change()+change())/1.35;
         slow[i] = a*previous + Math.sqrt(1-a*a)*step;
-        const trait = memory ? profile[i] : independent();
-        return amount*Math.tanh(.78*trait + .72*slow[i]);
+        if (!memory) return amount*Math.tanh(.78*independent() + .72*slow[i]);
+        // A symmetric change of tempo or size must not push a writer
+        // already near the edge of the tanh curve towards the middle.
+        const bias = .78*profile[i], movement = .72*slow[i];
+        const deviation = (Math.tanh(bias+movement)-Math.tanh(bias-movement))/2;
+        return .86*(reference*Math.tanh(.64*profile[i]) + variation*deviation);
       });
       retention = .83;
       const [tilt, size, grip, tempo, baseline, rise] = values;
       const state = {
-        amount, size:1+.073*size, tilt:.097*tilt, rise:.06*rise,
+        amount, formAmount:memory ? .86*reference : amount,
+        size:1+.073*size, tilt:.097*tilt, rise:.06*rise,
         pressure:1+.21*grip, tempo:1+.24*tempo,
         dx:amount*change()*1.35, dy:baseline*4.3+amount*change()*.85,
         ease:mode==='quick' ? 1.33 : mode==='brush' ? .81 : 1,

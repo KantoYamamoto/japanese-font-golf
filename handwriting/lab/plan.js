@@ -1,5 +1,5 @@
 import {supported, write} from '../pen.js';
-import {noise, seedAt, writer} from './rhythm.js';
+import {noise, reference, seedAt, writer} from './rhythm.js';
 import {skeleton} from './skeleton.js';
 import {execute} from './hand.js';
 import {placeLetters} from './spacing.js';
@@ -7,7 +7,7 @@ import {personalize} from './habits.js';
 import {generateStructure} from './structure.js';
 
 export const defaults = {
-  seed:314, take:1, mode:'pen', care:.58, pressure:.46, variation:.86,
+  seed:314, take:1, mode:'pen', care:.58, pressure:.46, variation:reference,
   landing:.60, reach:.50, learnedAim:true, gestures:true, structure:.80, parallel:.65, flow:.75,
   coordination:true, pressureMotion:true,
   pulse:true, memory:true, air:true, correction:true, inertia:true, elasticity:true,
@@ -24,7 +24,8 @@ const step = c => punctuation(c) || c===' ' ? 61 : 109;
 function preference(c, seed, settings) {
   const stable = noise(seedAt(settings.seed,c.codePointAt(0)));
   const fresh = noise(seed);
-  return settings.memory ? () => .64*stable() + .54*fresh() : () => .84*fresh();
+  const spread = .54*settings.variation/reference;
+  return settings.memory ? () => .64*stable() + spread*fresh() : () => .84*fresh();
 }
 
 export function plan(text, options={}) {

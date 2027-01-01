@@ -18,7 +18,12 @@ test('both kana methods replay one take and vary the next',()=>{
     assert.notDeepEqual(a[0],draw(text,{raw,take:2})[0]);
     assert.notDeepEqual(a[0],a[4]);
     assert.deepEqual(draw(text,{flow:0}),draw(text,{flow:0,parallel:1,raw,pulse:false}));
-    assert.deepEqual(draw(text,{variation:0}),draw(text,{variation:0,raw,pulse:false}));
+    // Each decoder keeps its writer's own baseline, even with no noise.
+    for (const pulse of [true,false]) {
+      const settings = {variation:0,raw,pulse};
+      assert.deepEqual(draw(text,settings),draw(text,{...settings,take:2}));
+      assert.notDeepEqual(draw(text,settings),draw(text,{...settings,seed:15}));
+    }
   }
   assert.notDeepEqual(draw('あ',{}),draw('あ',{raw:true}));
   assert.deepEqual(draw('目',{}),draw('目',{raw:true}));

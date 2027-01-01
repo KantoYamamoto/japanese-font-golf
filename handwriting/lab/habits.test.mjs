@@ -19,7 +19,8 @@ function sample(char,seed,options={}) {
 test('one writer carries the same preferences across takes',()=>{
   for (const char of 'きぎさざのカ木口日森鬱') {
     const before = sample(char), styled = sample(char,314);
-    assert.deepEqual(sample(char,314,{variation:0}),before);
+    assert.deepEqual(sample(char,314,{variation:0}),styled);
+    assert.deepEqual(sample(char,314,{variation:1}),styled);
     assert.deepEqual(sample(char,314,{take:2,pressure:1}),styled);
     assert.notDeepEqual(sample(char,2),styled);
     for (const [i,line] of styled.entries()) {

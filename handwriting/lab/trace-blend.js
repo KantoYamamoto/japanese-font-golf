@@ -1,6 +1,7 @@
 import {traces} from './traces.js';
 import {characters} from '../model.js';
-import {seedAt,noise} from './rhythm.js';
+import {reference} from './rhythm.js';
+import {examples} from './variations.js';
 
 // Index the trajectories only when full-trace interpolation is requested.
 // No timestamp, device, writer information or original capture ID is stored.
@@ -46,20 +47,21 @@ function sample(line,i,t,axis) {
 
 // The union of both knot sequences reproduces either piecewise-linear input
 // at weight zero or one. Cubics with collinear controls avoid overshoot.
-function blend(a,b,w,reference,gain) {
-  const indices = reference?.map(()=>1);
+function blend(a,b,w,rows,gain,center) {
+  const indices = rows.map(()=>1);
   const out=[];
   let i=1,j=1;
   for (let t=0; ; t=Math.min(a[i][2],b[j][2])) {
-    if (reference) for (let h=0; h<reference.length; h++) {
-      while (reference[h][indices[h]][2]<t) indices[h]++;
+    for (let h=0; h<rows.length; h++) {
+      while (rows[h][indices[h]][2]<t) indices[h]++;
     }
     const point = k=>{
-      const q=(1-w)*sample(a,i,t,k)+w*sample(b,j,t,k);
-      if (!reference) return 54.5+q;
+      const anchor = sample(a,i,t,k), other = sample(b,j,t,k);
       let mean=0;
-      for (let h=0; h<reference.length; h++) mean+=sample(reference[h],indices[h],t,k);
-      mean/=reference.length;
+      for (let h=0; h<rows.length; h++) mean+=sample(rows[h],indices[h],t,k);
+      mean/=rows.length;
+      const otherMean = (mean*rows.length-anchor)/(rows.length-1);
+      const q = anchor + w*(other-anchor) + center*(otherMean-anchor);
       return 54.5+mean+gain*(q-mean);
     };
     const x = point(0), y = point(1);
@@ -77,17 +79,20 @@ function blend(a,b,w,reference,gain) {
 
 export function blendTraces(char,shape,settings) {
   if (!settings.raw || !shape?.offsets || !settings.flow) return;
+  // A discarded trace still changes the sampling points of the guide.
+  if (!settings.variation && !(settings.memory && settings.habits)) return;
   lookup ??= buildIndex();
   const rows = lookup.get(char);
   if (!rows) return;
-  const random = noise(seedAt(shape.key,702));
-  const writer = settings.memory && settings.habits ? seedAt(settings.seed,char.codePointAt(0)+710) : seedAt(shape.key,711);
-  const anchor = writer%rows.length;
-  const other = (anchor+1+Math.floor((1+random())*.5*(rows.length-1)))%rows.length;
-  const weight = shape.amount*settings.flow*(.8-.20*random());
-  // Weighted means shrink variation. Approximate the inverse shrinkage
-  // around the character mean. Finite samples are not independent draws.
-  const gain = settings.restore===false ? 1 : 1/Math.hypot(1-weight,weight);
-  return rows[anchor].map((a,k)=>blend(a,rows[other][k],weight,
-    gain===1 ? null : rows.map(r=>r[k]),gain));
+  const {fixed,anchor,other,mix} = examples(char,shape,settings);
+  const scale = shape.structure*settings.flow;
+  const average = .8*scale*reference;
+  const weight = scale*(fixed ? settings.variation : reference)*(.8-.20*mix);
+  const center = fixed ? .8*scale*(reference-settings.variation) : 0;
+  // Compensate for smoothing at one fixed weight. Changing this gain
+  // with the slider would also change the writer's proportions.
+  const gain = settings.restore===false ? 1 : 1/Math.hypot(1-average,average);
+  // At zero the knot sequence must not depend on a discarded draw.
+  const second = weight ? other : anchor;
+  return rows[anchor].map((a,k)=>blend(a,rows[second][k],weight,rows.map(r=>r[k]),gain,center));
 }

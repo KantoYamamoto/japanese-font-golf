@@ -112,7 +112,7 @@ test('a landing shift tapers across the bar and preserves its far endpoint', () 
     function offsets(take, landing) {
       // Keep the full brush stroke inside the cell. Automatic placement
       // of an enlarged glyph would shift both endpoints together.
-      const options = {mode,take,proportions:false,inertia:false,air:false,mistakes:false};
+      const options = {mode,take,pressure:.1,proportions:false,inertia:false,air:false,mistakes:false};
       const base = plan('三三',{...options,landing:0}).items;
       const trial = plan('三三',{...options,landing}).items;
       return trial.flatMap((item,i)=>{
