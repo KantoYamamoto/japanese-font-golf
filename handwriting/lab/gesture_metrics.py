@@ -56,6 +56,27 @@ def measure(c, p):
     return np.diff([0, *positions, 100]), any(flat), c == 'る' and crossed_tail(p, s)
 
 
+def loop_end(p):
+    """Signed tip distance to the returning arc of る, long side 80.
+
+    Positive is short of contact. Negative is past the crossing. This
+    measures the centerline, not the extent of a variable-width nib.
+    """
+    p = p * (80 / np.ptp(p, axis=0).max())
+    steps = np.diff(p, axis=0)
+    s = np.r_[0, np.linalg.norm(steps, axis=1).cumsum()]
+    s /= s[-1]
+    # Compare against the earlier branch, never the line just drawn.
+    t = np.clip(np.sum((p[-1]-p[:-1])*steps, axis=1) /
+                np.maximum(1e-10, np.sum(steps**2, axis=1)), 0, 1)
+    along = s[:-1] + t*np.diff(s)
+    gaps = np.linalg.norm(p[-1] - (p[:-1] + t[:, None]*steps), axis=1)
+    nearest = np.argmin(np.where((along > .60) & (along < .87), gaps, np.inf))
+    if not .60 < along[nearest] < .87:
+        raise ValueError('Missing return arc')
+    return (-1 if crossed_tail(p, 100*s) else 1)*gaps[nearest]
+
+
 def fmt(values):
     return ' / '.join(f'{v:.3f}' for v in values)
 
@@ -66,6 +87,10 @@ def report(c, label, samples):
     ok = lengths[np.isfinite(lengths).all(axis=1)]
     print(f'{label} 全節検出 {len(ok)}/{len(samples)} 平坦部あり {sum(flat)}',
           f'末尾交差 {sum(crossed)}' if c == 'る' else '')
+    if c == 'る':
+        gaps = np.array([loop_end(row[-1]) for row in samples])
+        print(f'  長辺80での末尾の距離 {gaps.min():.3f}〜{gaps.max():.3f}（負は交差）',
+              '距離が2・3・4より大きい例', *(int(sum(gaps > d)) for d in (2, 3, 4)))
     if len(ok) >= 2:
         # Disjoint ratios avoid the automatic dependence of shares summing to 100.
         a, b = np.log(ok[:, [1, -1]] / ok[:, [0, -2]]).T
