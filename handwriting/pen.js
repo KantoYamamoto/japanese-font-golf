@@ -1,4 +1,7 @@
 // One centerline per stroke, many possible outlines. All geometry is in a 109-unit square.
+import { ending, penProfile } from './endings.js';
+import { getKanji, hasKanji } from './kanji.js';
+import { makeWarp } from './kanji-model.js';
 import { predict } from './hand.js';
 import { STROKES } from './strokes.js';
 
@@ -8,6 +11,7 @@ const large = 'あいうえおやゆよつわ';
 const marks = {
   '゙': ['M79 14C82 15 86 20 88 23', 'M89 9C92 10 96 14 98 18'],
   '゚': ['M94 10C85 6 80 18 86 22C94 28 103 15 94 10'],
+  '〇': ['M55 13C1 13 1 96 55 96C107 96 107 13 55 13'],
   '、': ['M13 74C18 76 26 83 29 90'],
   '。': ['M24 76C14 72 8 89 18 93C29 98 37 80 24 76'],
   'ー': ['M12 56C23 59 72 51 96 53'],
@@ -15,7 +19,7 @@ const marks = {
   '？': ['M9 31C12 1 60 12 43 39C37 47 25 48 26 66', 'M26 83C26 84 26 86 26 87'],
 };
 const aliases = {',':'、', '.':'。', '!':'！', '?':'？'};
-const cache = new Map();
+
 const { sin, cos, hypot, PI } = Math;
 
 // Subdivide each cubic according to its control polygon. Length, not the
@@ -40,7 +44,7 @@ function sample(d, scale = 1, dx = 0, dy = 0) {
   for (let k = 2; k < data.length; k += 6) {
     const [x1, y1, x2, y2, x3, y3] = data.slice(k, k + 6);
     const span = hypot(x1-x0, y1-y0) + hypot(x2-x1, y2-y1) + hypot(x3-x2, y3-y2);
-    const steps = Math.max(5, Math.ceil(span / 2.5));
+    const steps = Math.max(5, Math.ceil(span / 1.9));
     for (let i = 1; i <= steps; i++) {
       const t = i/steps, u = 1-t;
       add(u**3*x0 + 3*u*u*t*x1 + 3*u*t*t*x2 + t**3*x3,
@@ -52,21 +56,29 @@ function sample(d, scale = 1, dx = 0, dy = 0) {
   return points;
 }
 
-function skeleton(char, random, amount) {
-  if (!random && cache.has(char)) return cache.get(char);
+function glyph(char) {
   const [base, accent] = (aliases[char] || char).normalize('NFD');
   const index = small.indexOf(base);
   const letter = large[index] || base;
-  const strokes = (random && predict(letter, random, amount)) ?? STROKES[letter] ?? marks[base];
-  if (!strokes || (accent && !marks[accent])) return null;
-  const fit = index >= 0 ? [0.72, 16, 25] : accent ? [0.9, 1, 8] : [];
-  const lines = strokes.map(d => sample(d, ...fit));
-  if (accent) lines.push(...marks[accent].map(d => sample(d)));
-  if (!random) cache.set(char, lines);
-  return lines;
+  if (STROKES[letter] || marks[base]) {
+    const fit = index >= 0 ? [0.72, 16, 25] : accent ? [0.9, 1, 8] : [];
+    return {letter, accent, fit};
+  }
+  const key = /[Ａ-Ｚａ-ｚ０-９]/u.test(char) ? char.normalize('NFKC') : char;
+  return hasKanji(key) ? {letter:key, bank:true} : null;
 }
 
-export const supported = char => !!skeleton(char) || /[ \u3000\n]/.test(char);
+export const supported = char => /[ 　\n]/.test(char) || !!glyph(char);
+export const usesBank = char => !!glyph(char)?.bank;
+export const isKanji = char => /\p{Unified_Ideograph}/u.test(char);
+
+function skeleton({bank, letter, accent, fit}, random, amount) {
+  if (bank) return getKanji(letter);
+  const paths = (random && predict(letter, random, amount)) ?? STROKES[letter] ?? marks[letter];
+  const strokes = paths.map(points => ({points, fit}));
+  if (accent) strokes.push(...marks[accent].map(points => ({points})));
+  return strokes;
+}
 
 function noises(seed) {
   // Stable for a particular letter, independent of redraws or slider changes.
@@ -81,10 +93,15 @@ export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
   const rush = 1 - care;
   const hand = style === 'hand';
   const amount = variation * (0.52 + 0.94 * rush);
-  const strokes = skeleton(char, hand ? random : null, Math.min(1.1, amount));
-  if (!strokes) return [];
-  // The learned modes supply the main variation; keep the pen wobble subtle.
-  const drift = hand ? amount * 0.34 : amount;
+  const source = glyph(char);
+  if (!source) return [];
+  const strength = Math.min(1.1, amount);
+  const strokes = skeleton(source, hand ? random : null, strength);
+  const kanji = isKanji(char);
+  const warp = hand && kanji ? makeWarp(random, strength, care, strokes.length) : null;
+  // The learned modes supply the main variation. Preserve shared junctions
+  // in dense kanji by damping independent motion of individual strokes.
+  const drift = amount * (kanji ? .17 : hand ? .34 : 1);
   const angle = random() * 0.119 * drift - rush * 0.051;
   const slant = (hand ? 0.12 : 0.18) * rush + random() * 0.13 * drift;
   const width = 1 - 0.09 * rush + random() * 0.105 * drift;
@@ -92,9 +109,14 @@ export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
   const ox = 54.5 + random() * 3.6 * amount;
   const oy = 54.5 + random() * 5.6 * amount;
   const waveX = random() * PI, waveY = random() * PI;
-  const nib = (1.16 + pressure * 3.05) * (1 + random() * 0.105 * amount);
+  const density = kanji ? Math.min(1, Math.sqrt(6.5 / strokes.length)) : 1;
+  const nib = density * (1.16 + pressure * 3.05) * (1 + random() * 0.105 * amount);
 
-  const lines = strokes.map(points => {
+  const lines = strokes.map(({points:curve, type = '', fit = []}, index) => {
+    const points = sample(curve, ...fit);
+    const kind = ending(source.letter, index, type, points);
+    const profile = penProfile(kind, points, care);
+    const flick = kanji ? 0 : rush;
     const dx = random() * drift * 2.25, dy = random() * drift * 2.25;
     const bend = random() * drift * 2.9, bow = random() * drift * 3.6;
     const phase = random() * PI;
@@ -102,6 +124,7 @@ export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
     const total = points.at(-1).length;
     const line = points.map(({x, y, length}) => {
       const t = length / total;
+      if (warp) [x, y] = warp(x, y);
       // Neighbouring strokes share the same smooth warp. Only small changes
       // to the endpoints and bends are independent from one stroke to the next.
       const across = width * (x - 54.5) - slant * (y - 54.5)
@@ -109,17 +132,17 @@ export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
       const down = height * (y - 54.5)
         + drift * (2.7*sin(x/23 + waveY) + 0.55*cos(length/10 + phase));
       return {
-        x: ox + cos(angle)*across - sin(angle)*down + dx + bend*sin(t*PI) + rush*2.4*t**4,
-        y: oy + sin(angle)*across + cos(angle)*down + dy + bow*(2*t-1) - rush*3*t**5,
+        x: ox + cos(angle)*across - sin(angle)*down + dx + bend*sin(t*PI) + flick*2.4*t**4,
+        y: oy + sin(angle)*across + cos(angle)*down + dy + bow*(2*t-1) - flick*3*t**5,
         length,
       };
     });
+    line.ending = kind;
     for (let i = 0; i < line.length; i++) {
       const p = line[i], before = line[Math.max(i-1, 0)], after = line[Math.min(i+1, line.length-1)];
       const angle = Math.atan2(after.y - before.y, after.x - before.x);
       const t = p.length / total;
-      const lift = Math.min(1, total/28) * (0.32 + rush*0.47);
-      const touch = 1 - 0.29*(1-t)**5 - lift*t**5;
+      const touch = (1 - 0.29*(1-t)**5) * profile(t);
       p.r = weight * touch * (0.91 + 0.15*sin(angle-0.36)
         + drift * 0.085 * cos(p.length/13 + phase) + 0.06*sin(t*PI*2));
     }

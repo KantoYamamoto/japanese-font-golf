@@ -1,4 +1,5 @@
-import {kana, write, outline, supported} from './pen.js';
+import {kana, write, outline, supported, usesBank, isKanji} from './pen.js';
+import {installKanji} from './kanji.js';
 
 const $ = id => document.getElementById(id);
 const paper = $('paper'), art = $('art'), input = $('text');
@@ -7,14 +8,16 @@ const inks = [
   ['藍色','#2345a4'], ['墨色','#23252b'], ['朱色','#c94932'],
   ['深緑','#176c5d'], ['すみれ色','#7955a0'],
 ];
+const penSample = '永　水　木';
 const examples = [
-  input.value, 'あああああ\nあああああ', 'すらすら、\nくるくる。', 'はるのうみ\nひねもすのたり\nのたりかな',
-  'あめあがりの\nにじをみた。', 'ふわふわの\nわたあめ。',
+  input.value, 'あああああ\nあああああ', '木々の間を\n風がぬける。', '春の海\nひねもすのたり\nのたりかな',
+  '雨上がりの\n虹を見た。', 'ふわふわの\nわたあめ。',
 ];
 const svgNS = 'http://www.w3.org/2000/svg';
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const letters = [];
 let ink = inks[0][1], sample = 0, customSize = null;
+let bankStatus = 'loading';
 let size, sheet, playback, tracks = [];
 
 function svg(tag, attributes) {
@@ -33,9 +36,11 @@ function readText() {
   const inserted = next.slice(start, next.length-end).map(char => ({char, seed:randomSeed()}));
   letters.splice(start, letters.length-start-end, ...inserted);
   const missing = [...new Set(next.filter(c => !supported(c)))];
-  $('warning').textContent = missing.length ?
-    '未対応の文字「' + missing.join('') + '」は用紙に表示されません。ひらがなに直すと保存できます。' : '';
-  $('empty').hidden = next.some(c => supported(c) && c.trim());
+  const pending = missing.length && bankStatus === 'loading';
+  $('warning').textContent = !missing.length || pending ? ''
+    : bankStatus === 'failed' ? '漢字データを読み込めませんでした。ページを再読み込みしてください。'
+    : '未対応の文字「' + missing.join('') + '」を変更すると保存できます。';
+  $('empty').hidden = !!pending || next.some(c => supported(c) && c.trim());
   $('save').disabled = !$('empty').hidden || !!missing.length;
   paper.scrollTop = 0;
   render();
@@ -63,6 +68,7 @@ function brush() {
 }
 
 function advance(char) {
+  if (char === '　' && input.value === penSample) return .26;
   if ('、。,.？！!? '.includes(char)) return 0.53;
   return 1;
 }
@@ -88,10 +94,10 @@ function addLetter(parent, char, seed, transform, settings, timeline) {
   const strokes = write(char, seed, settings);
   if (!strokes.length) return;
   const group = svg('g', {transform, 'data-letter':char});
-  for (const line of strokes) {
-    const path = svg('path',{d:outline(line)});
+  for (const [index,line] of strokes.entries()) {
+    const path = svg('path',{d:outline(line),'data-ending':line.ending});
     group.append(path);
-    if (timeline) timeline.push({path, line, length:line.at(-1).length});
+    if (timeline) timeline.push({path, line, number:index+1, length:line.at(-1).length});
   }
   parent.append(group);
 }
@@ -103,7 +109,8 @@ function render() {
   const all = letters.length === kana.length && letters.every((x,i) => x.char === kana[i]);
   const natural = layout(Infinity);
   const columns = Math.min(8, Math.max(5.75,...natural.map(row => row.width)));
-  const auto = all ? Math.min(width/10.9, paper.clientHeight/6.9)
+  const auto = input.value === penSample ? Math.min(width/4.2, paper.clientHeight/1.8)
+    : all ? Math.min(width/10.9, paper.clientHeight/6.9)
     : Math.min(118, width/(columns+.8), paper.clientHeight/(natural.length === 3 ? 4.4 : 3.45));
   const max = Math.min(320, Math.floor(width/1.2));
   size = Math.min(max, customSize ?? Math.floor(auto));
@@ -126,15 +133,18 @@ function render() {
     }
   });
   art.replaceChildren(sheet);
-  $('play').disabled = !tracks.length;
-  $('rewrite').disabled = !tracks.length || !settings.variation;
-  $('notice').textContent = settings.variation ? '' : '揺れが0のときは、毎回同じ形になります。';
+  const waiting = bankStatus === 'loading' && letters.some(l => !supported(l.char));
+  $('play').disabled = waiting || !tracks.length;
+  $('rewrite').disabled = waiting || !tracks.length || !settings.variation;
+  $('notice').textContent = waiting ? '漢字の筆順を読み込んでいます…'
+    : settings.variation ? '' : '揺れが0のときは、毎回同じ形になります。';
 }
 
 function stop() {
   if (!playback) return;
   cancelAnimationFrame(playback);
   playback = null;
+  $('notice').textContent = $('notice').dataset.idle;
   for (const {path,line} of tracks) {
     path.removeAttribute('visibility');
     path.setAttribute('d',outline(line));
@@ -145,27 +155,33 @@ function stop() {
 
 function play() {
   if (playback) return stop();
+  $('notice').dataset.idle = $('notice').textContent;
   $('play').querySelector('use').setAttribute('href','#stop');
   $('play').querySelector('span').textContent = '再生を停止';
   paper.scrollTop = 0;
   for (const {path} of tracks) path.setAttribute('visibility','hidden');
   let i = 0, start = performance.now();
   function frame(time) {
-    const {path,line,length} = tracks[i];
+    const {path,line,length,number} = tracks[i];
     const elapsed = time - start;
     if (elapsed >= 0) {
       if (path.hasAttribute('visibility')) {
+        $('notice').textContent = path.parentNode.dataset.letter + '　' + number + '画目 · ' + line.ending;
         const rect = path.getBoundingClientRect(), box = paper.getBoundingClientRect();
         if (rect.bottom > box.bottom - 8 || rect.top < box.top) {
           paper.scrollTop += rect.top - box.top - size*.3;
         }
         path.removeAttribute('visibility');
       }
-      const progress = elapsed / (85 + 2.35 * length);
-      path.setAttribute('d',outline(line, length*Math.min(progress,1)));
-      if (progress >= 1) {
+      const t = Math.min(1, elapsed / (120 + 2.45 * length));
+      // Slow down into a stop. Let a sweep accelerate as the pen lifts.
+      const progress = line.ending === '止め' ? t + .35*t*(1-t)
+        : line.ending.endsWith('払い') ? t - .28*t*(1-t) : t;
+      path.setAttribute('d',outline(line, length*progress));
+      if (t === 1) {
         if (++i === tracks.length) return stop();
-        start = time + (tracks[i].path.parentNode === path.parentNode ? 54 : 116);
+        const pause = line.ending === '止め' ? 92 : 52;
+        start = time + (tracks[i].path.parentNode === path.parentNode ? pause : 145);
       }
     }
     playback = requestAnimationFrame(frame);
@@ -185,9 +201,18 @@ function save() {
   stop();
   const copy = sheet.cloneNode(true);
   const meta = svg('desc',{});
-  meta.textContent = currentStyle() === 'hand'
-    ? 'ゆらぎかな · Statistical shape model trained on Handwritten Stroke LOD © Wataru Naotsuka and contributors, https://strokelod.watneru.com/export · Modified geometry and pen pressure · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/'
-    : 'ゆらぎかな · Strokes adapted from KanjiVG © Ulrich Apel, https://kanjivg.tagaini.net/ · Modified geometry and pen pressure · CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/';
+  const hand = currentStyle() === 'hand';
+  const credits = ['ゆらぎかな · Modified geometry, variable pen pressure and filled outlines.'];
+  if (hand && letters.some(l => /[ぁ-ゔ]/u.test(l.char) && !usesBank(l.char))) {
+    credits.push('Shape model trained on Handwritten Stroke LOD © Wataru Naotsuka and contributors, https://strokelod.watneru.com/export · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/');
+  }
+  if (hand && letters.some(l => isKanji(l.char))) {
+    credits.push('Kanji deformation model trained on tomoe_data by Hiroyuki Komatsu, available at https://github.com/hiroyuki-komatsu/tomoe_data/ · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/');
+  }
+  if (!hand || letters.some(l => usesBank(l.char))) {
+    credits.push('Adapted strokes from KanjiVG © Ulrich Apel, https://kanjivg.tagaini.net/ · CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/');
+  }
+  meta.textContent = credits.join('\n');
   copy.prepend(meta);
   const data = new XMLSerializer().serializeToString(copy);
   const a = document.createElement('a');
@@ -214,6 +239,11 @@ for (const option of document.querySelectorAll('input[name="style"]')) option.on
 $('rewrite').onclick = () => {
   for (const letter of letters) letter.seed = randomSeed();
   render();
+};
+$('kanji').onclick = () => {
+  input.value = penSample;
+  customSize = null;
+  readText();
 };
 $('all').onclick = () => {
   input.value = kana.join('');
@@ -259,5 +289,19 @@ for (let i = 0; i < 4; i++) addLetter(comparison,'あ',136+i*1657,'translate('+i
   {care:.35,pressure:.45,variation:.96});
 $('compare').append(comparison);
 
+// Reading the whole bank once keeps the input private. No per-character requests.
+async function loadBank() {
+  try {
+    const response = await fetch(new URL('./kanji.bin', import.meta.url));
+    if (!response.ok) throw Error('Missing stroke data');
+    installKanji(await response.arrayBuffer());
+    bankStatus = 'ready';
+  } catch {
+    bankStatus = 'failed';
+  }
+  if (letters.some(l => usesBank(l.char) || !supported(l.char))) readText();
+}
+
 readText();
+loadBank();
 new ResizeObserver(render).observe(paper);

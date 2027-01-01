@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f6f5f0">
-  <meta name="description" content="同じひらがなでも、書くたびに少しずつ変わる。筆圧やゆれを調整して、書き順の再生とSVG保存を試せます。">
-  <title>ゆらぎかな｜ひらがなの試し書き</title>
+  <meta name="description" content="同じ漢字やかなでも、書くたびに少しずつ変わる。筆圧やゆれを調整して、書き順の再生とSVG保存を試せます。">
+  <title>ゆらぎかな｜漢字とかなの試し書き</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M3 32C29 4 8 5 9 20S31 37 37 14' fill='none' stroke='%232344b6' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
@@ -42,7 +42,7 @@
           </g>
         </svg>
       </h1>
-      <p class="tagline">実際の筆跡から学んだ、書くたびに変わるひらがな。</p>
+      <p class="tagline">実際の筆跡から学んだ、書くたびに変わる漢字とかな。</p>
       <div class="actions">
         <button class="plain" id="about"><svg><use href="#info"/></svg>しくみ</button>
         <button id="save" class="outline"><svg><use href="#download"/></svg>SVG<span>を</span>保存</button>
@@ -56,7 +56,7 @@
         <div class="pad">
           <div id="paper" class="squared" tabindex="0" aria-label="試し書きの用紙">
             <div id="art"></div>
-            <p id="empty" hidden>ひらがなを入力してください</p>
+            <p id="empty" hidden>漢字やかなを入力してください</p>
             <noscript>試し書きにはJavaScriptが必要です。</noscript>
           </div>
         </div>
@@ -70,7 +70,7 @@
             <button id="larger" aria-label="文字を大きく"><svg><use href="#plus"/></svg></button>
           </div>
         </div>
-        <div id="notice" role="status"></div>
+        <div id="notice"></div>
       </section>
 
       <section class="controls" aria-label="入力と設定">
@@ -78,11 +78,11 @@
           <h2><svg><use href="#pen"/></svg><label for="text">試し書き</label></h2>
           <button class="link" id="example"><svg><use href="#shuffle"/></svg>例文を変える</button>
         </div>
-        <textarea rows="2" id="text" maxlength="150" placeholder="ここにひらがなを入力" spellcheck="false" autocomplete="off" aria-describedby="help warning">さらさらと、
-かぜがふく。</textarea>
+        <textarea rows="2" id="text" maxlength="150" placeholder="ここに漢字やかなを入力" spellcheck="false" autocomplete="off" aria-describedby="warning">春の風が、
+水面をゆらす。</textarea>
         <div class="hint">
           <button id="all" class="link">ひらがな46字を試す</button>
-          <small id="help">濁点・半濁点も可</small>
+          <button id="kanji" class="link">永・水・木を試す</button>
         </div>
         <p id="warning" role="status"></p>
         <hr>
@@ -117,8 +117,9 @@
     <footer>
       <a href="../">Japanese Font Golf</a>
       <div class="credits">
-        <span>手書き　<a href="https://strokelod.watneru.com/export">Handwritten Stroke LOD</a> © 直塚 亘・投稿者（学習・改変） · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
-        <span>お手本　<a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel（改変） · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></span>
+        <span>ひらがな　<a href="https://strokelod.watneru.com/export">Handwritten Stroke LOD</a> © 直塚 亘・投稿者（学習・改変） · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+        <span>漢字の筆跡　<a href="https://github.com/hiroyuki-komatsu/tomoe_data/">tomoe_data</a> by Hiroyuki Komatsu（学習） · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+        <span>筆順・字形　<a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel（改変） · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></span>
       </div>
     </footer>
   </main>
@@ -127,11 +128,12 @@
     <form method="dialog"><button aria-label="閉じる"><svg><use href="#close"/></svg></button></form>
     <h2 id="guide-title">ゆらぎかなのしくみ</h2>
     <div id="compare" aria-label="同じ「あ」を4回書いた例"></div>
-    <p>「手書き」では、ひらがな46字、計462例の筆跡から学んだ形を使います。例えば「あ」なら、輪の幅が変わるときに、ほかの線もどう動くかを一緒に学習しています。</p>
-    <p>「お手本」に切り替えると、従来の整った形と見比べられます。「書き直す」で全体の筆跡が変わります。「揺れの強さ」を0にすると、同じ字は同じ形になります。</p>
-    <p>「書き順を再生」では、今の文字を一画ずつたどります。「SVGを保存」では、方眼を除いた筆跡を透明な背景で保存できます。入力した文章はブラウザ内で処理します。</p>
-    <p class="source">手書きは <a href="https://strokelod.watneru.com/export">Handwritten Stroke LOD</a> © 直塚 亘・投稿者の軌跡を統計処理し、線の太さを加えています（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。筆圧は表示用の設定です。</p>
-    <p class="source">お手本は <a href="https://github.com/KanjiVG/kanjivg/releases/tag/r20250816">KanjiVG r20250816</a> © Ulrich Apel をもとに、座標を丸めて圧縮し、字形の変化と筆圧を加えています。お手本の改変データと保存した字形は <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> で利用できます。</p>
+    <p>「手書き」では、ひらがな46字・462例の筆跡から、輪の幅や線の傾きが一緒にどう変わるかを学習しました。</p>
+    <p>漢字は6,421字に対応。実際に書かれた2,256字・2,282例から、画数に応じた形の変化を学び、共通の筆順データに重ねています。「お手本」に切り替えると元の形と比べられます。</p>
+    <p>「永・水・木を試す」を押して、書き順を再生してみてください。止めは太さを残し、はねは折り返してから短く、払いは先に向かって細く描きます。終筆は描画用の目安で、筆圧は実測値ではありません。</p>
+    <p>「書き直す」で筆跡が変わります。揺れを0にすると同じ字は同じ形になります。文章はブラウザ内で処理し、方眼を除いた筆跡をSVGで保存できます。</p>
+    <p class="source">筆跡の学習には <a href="https://strokelod.watneru.com/export">Handwritten Stroke LOD</a> © 直塚 亘・投稿者と <a href="https://github.com/hiroyuki-komatsu/tomoe_data/">tomoe_data</a> by Hiroyuki Komatsu（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）を使いました。</p>
+    <p class="source">漢字・カタカナ・英数字と「お手本」の筆順は <a href="https://github.com/KanjiVG/kanjivg/releases/tag/r20250816">KanjiVG r20250816</a> © Ulrich Apel をもとに圧縮・変形しています。このデータと、それをもとに描いた字形は <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> で利用できます。</p>
   </dialog>
 </body>
 </html>
