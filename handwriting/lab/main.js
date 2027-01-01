@@ -1,0 +1,213 @@
+import {installKanji} from '../kanji.js';
+import {plan} from './plan.js';
+import {draw, download, crops} from './paper.js';
+
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+const editor = $('#text'), level = $('#progress'), play = $('#playback');
+const seed = $('#seed'), take = $('#take'), dialog = $('#detail');
+const layers = $('#overlay'), ref = $('#reference .art'), trial = $('#trial .art');
+const sampleButtons = all('[data-sample]');
+let sample = sampleButtons[0];
+let page, options, before, after, active = 0, merged = false;
+let elapsed = 0, duration = 0, frame, started;
+let ready = false;
+
+function fill(input) {
+  input.style.setProperty('--pct', input.value / (input.max||100)*100+'%');
+}
+
+function number(input) {
+  const v = Math.round(input.valueAsNumber||1);
+  return Math.min(Number(input.max),Math.max(1,v));
+}
+
+function read() {
+  const settings = {
+    seed:number(seed), take:number(take), mode:$('[name=mode]:checked').value,
+    columns:columns(), paired:sample===$('#pair'), slip:sample===$('#tree'),
+  };
+  for (const input of all('.sliders input')) {
+    settings[input.id] = Number(input.value)/100;
+    input.previousElementSibling.value = input.value;
+    fill(input);
+  }
+  for (const input of all('#effects input')) settings[input.id] = input.checked;
+  return settings;
+}
+
+function columns() {
+  const width = $('#work').clientWidth;
+  return width<480 ? 5 : width<610 ? 7 : 10;
+}
+
+function seek(ms) {
+  elapsed = Math.min(ms,duration);
+  before.seek(elapsed);
+  after.seek(elapsed);
+  level.value = duration ? Math.round(elapsed/duration*1000) : 0;
+  fill(level);
+}
+
+function playback(playing) {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  if (playing) {
+    if (elapsed>=duration) seek(0);
+    started = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+  play.querySelector('use').setAttribute('href',playing ? '#pause' : '#play');
+  play.querySelector('span').textContent = playing ? '停止' : '再生';
+}
+
+function tick(now) {
+  seek(elapsed+Math.max(0,now-started)*Number($('#speed').value));
+  started = now;
+  if (elapsed<duration) frame = requestAnimationFrame(tick);
+  else playback(false);
+}
+
+function mount() {
+  $('.paper').classList.toggle('merge',merged);
+  layers.setAttribute('aria-pressed',String(merged));
+  $('#reference .paperHead span').textContent = merged ? '＋ 試作版' : '一文字ずつ生成';
+  ref.replaceChildren(before.svg);
+  trial.replaceChildren();
+  (merged ? ref : trial).append(after.svg);
+}
+
+function inspect() {
+  const probe = $('#probe');
+  probe.hidden = !options.paired && !options.slip;
+  if (options.paired) {
+    const variants = ['あい','あの','あ。'].map((caption,i)=>[caption, page.items[2*i].lines]);
+    const tip = variants[0][1].at(-1).at(-1);
+    crops(probe,'「あ」の払いを拡大',variants,tip,16);
+  } else if (options.slip) {
+    const variants = ['補正なし','補正あり'].map((caption,i)=>{
+      const condition = {...options,correction:!!i};
+      const lines = plan(editor.value,condition).items[0].lines;
+      return [caption,lines];
+    });
+    const bar = variants[0][1][0];
+    crops(probe,'最初の「木」の交点を拡大',variants,bar[Math.floor(bar.length/2)],34);
+  }
+}
+
+function render() {
+  if (!ready) return;
+  playback(false);
+  options = read();
+  page = plan(editor.value,options);
+  const unavailable = page.missing.length>0, blank = !page.items.length;
+  $('#status').textContent = unavailable ? '未対応の文字があります（'+page.missing.join(' ')+'）。このままでは保存できません。' :
+    blank ? '文字を入力すると筆跡が表示されます。' : '';
+  $('#status').hidden = !unavailable && !blank;
+  for (const button of sampleButtons) button.setAttribute('aria-pressed',String(sample===button));
+  const hint = $('#hint');
+  hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
+    options.slip ? '試作版では、109単位四方の「木」の横画を右に3、下に2ずらしています。「書きながらの補正」を切り替えると、縦画と払いが動きます。' :
+    sample===sampleButtons[3] ? '「揺れの記憶」を切り替えて、隣の字との太さや大きさの関係を比べてください。' : '';
+  hint.hidden = !hint.textContent;
+  inspect();
+  before = draw(page,false);
+  after = draw(page,true,{grid:!merged});
+  mount();
+  duration = Math.max(before.end,after.end);
+  seek(duration);
+  for (const node of [play,level,layers,$('#again'),$('#zoom')]) node.disabled = blank;
+  $('#save').disabled = blank || unavailable;
+  if (dialog.open) enlarge(active);
+}
+
+function enlarge(index) {
+  active = (index+page.items.length)%page.items.length;
+  const item = page.items[active];
+  const single = {items:[{...item,x:0,row:0}],columns:1,rows:1};
+  const big = $('#big');
+  big.replaceChildren();
+  for (const isTrial of [false,true]) {
+    const fig = document.createElement('figure');
+    const title = document.createElement('h3');
+    title.textContent = isTrial ? '試作版' : '従来版';
+    fig.append(title,draw(single,isTrial,{interactive:false}).svg);
+    big.append(fig);
+  }
+  $('#position').textContent = '「'+item.char+'」 '+(active+1)+' / '+page.items.length;
+  $('#prev').disabled = $('#next').disabled = page.items.length===1;
+  playback(false);
+  if (!dialog.open) dialog.showModal();
+}
+
+function listen() {
+  editor.addEventListener('input',event=>{
+    sample = null;
+    if (!event.isComposing) render();
+  });
+  editor.addEventListener('compositionend',render);
+  for (const button of sampleButtons) button.onclick = () => {
+    sample = button;
+    editor.value = button.dataset.sample;
+    render();
+  };
+  $('#again').onclick = () => {take.value = number(take)%9999+1; render();};
+  $('#shuffle').onclick = () => {
+    seed.value = 1 + (number(seed) + Math.floor(Math.random()*999998))%999999;
+    take.value = 1;
+    render();
+  };
+  for (const input of [seed,take]) {
+    input.onchange = () => {input.value = number(input); render();};
+    input.onkeydown = e => {if (e.key==='Enter') input.blur();};
+  }
+  $('aside').oninput = render;
+  $('#reset').onclick = () => {
+    for (const input of all('aside input,#seed,#take')) {
+      if (input.type==='radio' || input.type==='checkbox') input.checked = input.defaultChecked;
+      else input.value = input.defaultValue;
+    }
+    merged = false;
+    render();
+  };
+  $('#save').onclick = () => download(page,options);
+  play.onclick = () => playback(!frame);
+  level.oninput = () => { playback(false); seek(level.value*duration/1000); };
+  layers.onclick = () => {
+    merged = !merged;
+    const prior = elapsed;
+    render();
+    seek(prior);
+  };
+  $('.paper').addEventListener('click',event=>{
+    const group = event.target.closest('[data-glyph]');
+    if (group) enlarge(Number(group.dataset.glyph));
+  });
+  $('#zoom').onclick = () => enlarge(0);
+  $('#dismiss').onclick = () => dialog.close();
+  $('#prev').onclick = () => enlarge(active-1);
+  $('#next').onclick = () => enlarge(active+1);
+  dialog.onkeydown = e => {
+    if (e.key==='ArrowLeft' || e.key==='ArrowRight') enlarge(active+(e.key==='ArrowLeft' ? -1 : 1));
+  };
+  window.addEventListener('resize',()=>{ if (options.columns!==columns()) render(); });
+}
+
+async function start() {
+  const data = $('#bank');
+  if (data) installKanji(Uint8Array.from(atob(data.textContent),c=>c.charCodeAt(0)).buffer);
+  else {
+    const response = await fetch('../kanji.bin');
+    if (!response.ok) throw Error('kanji.bin '+response.status);
+    installKanji(await response.arrayBuffer());
+  }
+  ready = true;
+  listen();
+  render();
+}
+
+start().catch(error=>{
+  console.error(error);
+  $('#status').hidden = false;
+  $('#status').textContent = '筆跡を読み込めませんでした。単体版のHTMLを開くか、ローカルサーバーから開いてください。';
+});

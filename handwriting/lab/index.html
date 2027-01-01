@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゆらぎかな｜手書きの比較実験</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="rewrite" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.4 7M4 4v6h6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 9 10-6 10 6-10 6zM2 14l10 6 10-6"/></symbol>
+    <symbol id="dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.1M16 8h.1M8 16h.1M16 16h.1M12 12h.1" stroke-width="3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs>
+</svg>
+<header>
+  <div class="wrap banner">
+    <div class="brand">
+      <svg viewBox="0 0 42 42" aria-hidden="true">
+        <path fill="currentColor" d="M5 1Q21 0 38 2Q42 4 41 9L40 38Q38 41 33 41L5 40Q1 39 1 34L2 6Q2 2 5 1"/>
+        <path stroke="#fffdf4" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" d="M9 14Q8 21 11 27C10 16 27 7 32 15S26 32 17 23M21 8C25 16 27 28 17 34"/>
+      </svg>
+      <h1>ゆらぎかな</h1><span>手書きの比較実験</span>
+    </div>
+    <button id="save" class="outline" title="試作版の筆跡をSVG形式で保存" disabled><svg><use href="#download"/></svg>SVGを保存</button>
+  </div>
+</header>
+<main class="wrap">
+  <section id="work" aria-label="試し書き">
+    <div class="edit">
+      <label for="text">試し書き</label>
+      <div class="entry">
+        <textarea id="text" rows="1" maxlength="120" placeholder="ここに文字を入力" spellcheck="false">春の風、花がゆれる。</textarea>
+        <button id="again" class="primary" disabled><svg><use href="#rewrite"/></svg>書き直す</button>
+      </div>
+      <div class="samples" aria-label="例文を選ぶ">
+        <span>例文</span><button data-sample="春の風、花がゆれる。">春の風</button>
+        <button data-sample="あい　あの　あ。" id="pair">あい・あの・あ。</button>
+        <button data-sample="木木木木木" id="tree">木の補正</button>
+        <button data-sample="ああああ、ああああ。">同じ字の連続</button>
+      </div>
+      <p id="hint" hidden></p>
+      <p id="status" role="status">筆跡を読み込んでいます…</p>
+    </div>
+    <section class="paper" aria-label="同じ条件で比較">
+      <div class="sheet" id="reference">
+        <div class="paperHead"><h2>従来版</h2><span>一文字ずつ生成</span>
+          <button id="overlay" class="quiet" aria-pressed="false"><svg><use href="#layers"/></svg>重ねる</button>
+        </div>
+        <div class="art"></div>
+      </div>
+      <div class="sheet" id="trial">
+        <div class="paperHead">
+          <h2>試作版</h2><span>ひと続きの運筆</span>
+          <button id="zoom" class="quiet"><svg><use href="#expand"/></svg>一字ずつ見る</button>
+        </div>
+        <div class="art"></div>
+      </div>
+      <div class="transport">
+        <button id="playback" class="quiet" disabled><svg><use href="#play"/></svg><span>再生</span></button>
+        <input type="range" id="progress" min="0" max="1000" value="1000" aria-label="筆記の進み具合">
+        <select id="speed" aria-label="再生速度"><option value="1">1倍速</option><option value="2" selected>2倍速</option><option value="4">4倍速</option></select>
+      </div>
+    </section>
+    <section id="probe" hidden></section>
+    <div class="identity">
+      <label for="seed">書き手</label><input id="seed" type="number" min="1" max="999999" value="314" aria-label="書き手の番号（乱数シード）">
+      <button id="shuffle" class="quiet"><svg><use href="#dice"/></svg>変更</button>
+      <span class="divider"></span>
+      <input id="take" type="number" min="1" max="9999" value="1" aria-label="何回目の試し書き"><label for="take">回目</label>
+    </div>
+    <p class="fine">同じ文章・設定・行幅なら、書き手の番号と回数で筆跡を再現できます。</p>
+  </section>
+  <aside aria-label="筆跡の調整">
+    <section>
+      <div class="heading"><h2>書き方</h2><button id="reset" class="quiet">初期設定に戻す</button></div>
+      <div class="modes" role="radiogroup" aria-label="書き方">
+        <label><input name="mode" type="radio" value="pen" checked>
+          <svg viewBox="0 0 32 32"><path d="m6 20 13-13 6 6-13 13-8 2zM18 8l6 6m-3-9 2-2 6 6-2 2M6 20l6 6M4 28l5-5"/></svg>硬筆</label>
+        <label><input name="mode" type="radio" value="brush">
+          <svg viewBox="0 0 32 32"><path d="M12 17 26 3q3-2 3 1L17 21zM15 14l5 4"/><path fill="currentColor" d="M12 18c-8 1-3 8-10 10 8 2 16-1 14-7z"/></svg>毛筆</label>
+        <label><input name="mode" type="radio" value="quick">
+          <svg viewBox="0 0 32 32"><path d="M3 11h8m-9 5h5M4 26C10 18 26-3 25 6S8 23 12 25s11-15 10-6-3 9 8 1"/></svg>速書き</label>
+      </div>
+      <div class="sliders">
+        <label>丁寧さ <output for="care">58</output><input type="range" id="care" value="58"></label>
+        <label>筆圧 <output for="pressure">46</output><input type="range" id="pressure" value="46"></label>
+        <label>揺れの強さ <output for="variation">86</output><input type="range" id="variation" value="86"></label>
+      </div>
+    </section>
+    <section>
+      <h2>試作版の設定</h2>
+      <div id="effects">
+        <label><input type="checkbox" id="air" checked>空筆</label>
+        <label><input type="checkbox" id="correction" checked>書きながらの補正</label>
+        <label><input type="checkbox" id="memory" checked>揺れの記憶</label>
+        <label><input type="checkbox" id="inertia" checked>手の慣性</label>
+        <label><input type="checkbox" id="elasticity" checked>穂先の遅れ</label>
+      </div>
+    </section>
+  </aside>
+  <footer>
+    <details>
+      <summary>試し方と仕組み</summary>
+      <p>「書き直す」で、同じ書き手がもう一度書きます。書き手の番号を変えると、傾きや字の大きさなどの癖も変わります。番号は架空の書き手を決める乱数シードです。</p>
+      <p>「重ねる」と従来版は藍色、試作版は朱色で表示します。再生では両方を同時に書き始めます。字を選ぶと拡大できます。保存の対象は試作版の全文です。</p>
+      <dl>
+        <dt>空筆</dt><dd>紙を離れたペンの移動を計算し、前の画の終わりと次の画の入りを変えます。</dd>
+        <dt>書きながらの補正</dt><dd>先に書いた画のずれに合わせ、後の画が交わる位置を調整します。</dd>
+        <dt>揺れの記憶</dt><dd>書き手の癖を保ち、傾き、大きさ、筆圧、テンポを数文字かけて変えます。句読点や改行では一息つきます。</dd>
+        <dt>手の慣性</dt><dd>曲がり角などで手がすぐに向きを変えられないことを再現します。</dd>
+        <dt>穂先の遅れ</dt><dd>筆圧が弱まってから穂先が元の細さに戻るまでの時間を表現します。</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>筆跡データとライセンス</summary>
+      <p>ひらがな46字462例の骨格と、うち45字458例から求めた画の位置ごとのばらつきを使用。漢字は2,256字2,282例から学んだ変形を共有しています。</p>
+      <p>同じ人が文章を書いたときの変化や筆圧、ペンの移動時間はこの資料からは分かりません。書き手の癖や運動は、仮説をもとに計算しています。</p>
+      <p><a href="https://strokelod.watneru.com/export">Handwritten Stroke LOD</a> © 直塚 亘・投稿者、
+        <a href="https://github.com/hiroyuki-komatsu/tomoe_data/">tomoe_data</a> by Hiroyuki Komatsu
+        （<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）の座標を統計処理。</p>
+      <p><a href="https://kanjivg.tagaini.net/">KanjiVG</a> © 2009–2013 Ulrich Apel の筆順と軌跡を圧縮、変形して輪郭化。
+        改変した筆跡と保存した字形は <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> で利用できます。</p>
+    </details>
+  </footer>
+</main>
+<dialog id="detail" aria-labelledby="enlarged">
+  <div class="heading"><h2 id="enlarged">一字ずつ比較</h2><button class="quiet" id="dismiss" aria-label="閉じる"><svg><use href="#close"/></svg></button></div>
+  <div id="big"></div>
+  <div class="switcher"><button class="outline" id="prev">← 前へ</button><span id="position"></span><button class="outline" id="next">次へ →</button></div>
+</dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>

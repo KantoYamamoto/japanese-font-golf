@@ -1,0 +1,112 @@
+// Decode only the stroke assets and learned shape models shared by the two writers.
+import {getKanji} from '../kanji.js';
+import {makeWarp} from '../kanji-model.js';
+import {predict} from '../hand.js';
+import {ending} from '../endings.js';
+
+const small = 'ぁぃぅぇぉゃゅょっゎ';
+const marks = {
+  '\u3099': [[78,16,81,16,86,21,88,25], [89,10,93,11,96,15,99,19]],
+  '\u309a': [[93,12,82,9,79,25,89,26,100,28,103,14,93,12]],
+  '〇': [[59,13,5,6,0,92,49,95,106,100,107,12,59,13]],
+};
+const alias = {',':'、','.':'。','！':'!','？':'?'};
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+
+function curves(char, random, amount) {
+  const [base, mark] = char.normalize('NFD');
+  const tiny = small.indexOf(base);
+  const key = 'あいうえおやゆよつわ'[tiny] ?? base;
+  const learned = predict(key, random, amount);
+  if (learned) {
+    const strokes = learned.map(points => ({points, key, kana:true, tiny:tiny>=0, accent:!!mark}));
+    for (const points of marks[mark] ?? []) strokes.push({points, key:mark, dot:true});
+    return strokes;
+  }
+  if (marks[char]) return marks[char].map(points => ({points, key:char, dot:char!=='〇'}));
+  const symbol = alias[char] ?? (/[Ａ-Ｚａ-ｚ０-９]/u.test(char) ? char.normalize('NFKC') : char);
+  return (getKanji(symbol) ?? []).map(stroke => ({...stroke, key:symbol}));
+}
+
+// Keep the original knots. Use shorter chords on bends so the hand can slow
+// before a turn even when there are only two knots in a long stroke.
+function flatten(points, project) {
+  const result = [project(points[0], points[1])];
+  function subdivide(a,b,c,d,depth) {
+    const span = dist(a,b) + dist(b,c) + dist(c,d);
+    if (depth < 9 && (span > 2.5 || span-dist(a,d) > .05)) {
+      const mid = (p,q) => ({x:(p.x+q.x)*.5, y:(p.y+q.y)*.5});
+      const ab = mid(a,b), bc = mid(b,c), cd = mid(c,d);
+      const u = mid(ab,bc), v = mid(bc,cd), m = mid(u,v);
+      subdivide(a,ab,u,m,depth+1);
+      subdivide(m,v,cd,d,depth+1);
+    } else if (dist(result.at(-1),d) > .06) result.push(d);
+  }
+  for (let i=0; i+7<points.length; i+=6) {
+    const p = k => project(points[i+k], points[i+k+1]);
+    subdivide(p(0),p(2),p(4),p(6),0);
+  }
+  return result;
+}
+
+export function measure(line) {
+  let length = 0, back = 0, ahead = 0;
+  for (let i=0; i<line.length; i++) {
+    if (i) length += dist(line[i-1],line[i]);
+    line[i].length = length;
+  }
+  for (const p of line) {
+    while (back+1<line.length && line[back+1].length < p.length-4) back++;
+    while (ahead+1<line.length && line[ahead].length < p.length+4) ahead++;
+    const a = line[back], b = line[ahead];
+    p.direction = Math.atan2(b.y-a.y,b.x-a.x);
+    const bend = (p.x-a.x)*(b.x-p.x) + (p.y-a.y)*(b.y-p.y);
+    const denom = dist(p,a)*dist(b,p);
+    p.fold = denom ? Math.min(1, Math.max(0, .94-bend/denom)) : 0;
+  }
+}
+
+export function skeleton(char, state, random, settings) {
+  const {mode, care} = settings;
+  const strokes = curves(char, random, state.amount*.78);
+  const han = /\p{Unified_Ideograph}/u.test(char);
+  const warp = han && makeWarp(random, state.amount*.75, care, strokes.length);
+  const quick = mode === 'quick';
+  const slant = state.tilt + (quick ? .19 : mode==='brush' ? .006 : .045);
+  const width = state.size * (quick ? .84 : .95);
+  const rise = (quick ? .104 : .035) + state.rise;
+  return strokes.map(({key,points,type='',kana,tiny,accent,dot},i) => {
+    const line = flatten(points,(x,y) => {
+      if (warp) [x,y] = warp(x,y);
+      if (tiny) { x = .70*x + 15; y = .70*y + 25; }
+      if (accent) { x = .87*x + 1; y = .87*y + 8; }
+      if (key==='!' || key==='?') x = .65*x - 8;
+      const u = x-54.5, v = y-54.5;
+      return {
+        x:54.5 + width*u - slant*v + state.dx,
+        y:54.5 + state.size*v - rise*u + state.dy,
+      };
+    });
+    measure(line);
+    line.ending = dot ? '点' : ending(key,i,type,line);
+    // Leave enough paper beyond the heel for a leftward hook to taper.
+    if (han && line.ending==='はね') {
+      const tip = line.at(-1);
+      let heel = tip;
+      for (const p of line) if (tip.length-p.length<15 && p.y>heel.y) heel=p;
+      const tail = tip.length-heel.length;
+      if (tip.x<heel.x-1 && tail>1 && tail<14) {
+        const reach = Math.min(mode==='brush' ? 5.4 : 2.8, .79*tail);
+        for (const p of line) if (p.length>heel.length) {
+          const u = (p.length-heel.length)/tail;
+          p.x -= reach*u**1.4;
+          p.y -= reach*.86*u**1.8;
+        }
+        measure(line);
+      }
+    }
+    line.mode = mode;
+    line.kana = !!kana;
+    return line;
+  }).filter(line => line.length > 1);
+}
