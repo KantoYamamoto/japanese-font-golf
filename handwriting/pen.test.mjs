@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {getKanji, installKanji} from './kanji.js';
 import test from 'node:test';
 import {kana, outline, supported, write} from './pen.js';
+import {distanceAt} from './motion.js';
 import {STROKES} from './strokes.js';
 
 const bank = readFileSync(new URL('./kanji.bin',import.meta.url));
@@ -113,4 +114,61 @@ test('kanji use a repeatable learned shape and remain drawable at maximum variat
       }
     }
   }
+});
+
+const modes = ['pen','brush','quick'];
+test('switching tools preserves seeds, writing order and stroke endings', () => {
+  for (const style of ['hand','guide']) for (const c of '永か七書風水龍ぴ') {
+    const strokes = modes.map(mode => write(c,31,{...brush,style,mode}));
+    const ends = strokes.map(lines => lines.map(line => line.ending));
+    assert.deepEqual(ends[1],ends[0]);
+    assert.deepEqual(ends[2],ends[0]);
+    const images = modes.map(mode => paths(c,31,{style,mode}).join(''));
+    assert.equal(new Set(images).size,3);
+    for (const [i,mode] of modes.entries()) {
+      assert.equal(images[i],paths(c,31,{style,mode}).join(''));
+      const still = {style,mode,variation:0};
+      assert.deepEqual(paths(c,1,still),paths(c,2,still));
+    }
+  }
+});
+
+test('pressure, local turn speed and pen lifts produce three different rhythms', () => {
+  for (const char of '永口九木あ') {
+    const [pen,ink,quick] = modes.map(mode => write(char,10,{...brush,mode}));
+    const elapsed = lines => lines.reduce((n,line) => n + line.at(-1).time + line.pause,0);
+    assert.ok(elapsed(quick)<elapsed(pen) && elapsed(pen)<elapsed(ink));
+    for (const line of [...pen,...ink,...quick]) {
+      const end = line.at(-1);
+      assert.equal(distanceAt(line,0),0);
+      assert.equal(outline(line,distanceAt(line,end.time)),outline(line));
+      for (let i=1; i<line.length; i++) {
+        assert.ok(line[i].time > line[i-1].time);
+        const middle = distanceAt(line,(line[i-1].time+line[i].time)/2);
+        assert.ok(middle>line[i-1].length && middle<line[i].length);
+      }
+      for (const f of [.005,.2,.5,.99]) {
+        const partial = outline(line,distanceAt(line,end.time*f));
+        assert.match(partial,/^M.+Z$/);
+        assert.doesNotMatch(partial,/NaN|Infinity|undefined/);
+      }
+    }
+  }
+});
+
+test('brush distinguishes folds from smooth turns and leaves space in a hook', () => {
+  const draw = (c,mode='brush') => write(c,1,{...brush,mode,care:1,variation:0,style:'guide'});
+  const fold = draw('山')[1], curve = draw('七')[1];
+  assert.ok(Math.max(...fold.map(p=>p.fold)) > .9);
+  assert.ok(Math.max(...curve.map(p=>p.fold)) < .1);
+  const maxDelay = line => Math.max(...line.slice(1).map((p,i) =>
+    (p.time-line[i].time)/(p.length-line[i].length)));
+  assert.ok(maxDelay(fold) > maxDelay(curve));
+  const [bar,stem] = draw('木');
+  const middle = line => line[Math.floor(line.length/2)].r;
+  assert.ok(middle(stem)>middle(bar));
+  assert.ok(middle(bar)>middle(draw('木','pen')[0]));
+  assert.match(outline(bar),/C/);
+  const hook = draw('水')[0];
+  assert.ok(hook.at(-1).x < hook[1].x - middle(hook));
 });

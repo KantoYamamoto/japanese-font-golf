@@ -53,6 +53,25 @@ h1 {gap:2px; color:#214599; flex:none}
   gap:32px;
 }
 .writing {min-width:0;display:flex;flex-direction:column;position:relative}
+.mode-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
+.modes {
+  display:flex;flex:1;max-width:465px;border:1px solid #d4d6d8;
+  border-radius:11px;background:#fffefa;padding:3px;
+}
+.modes label {position:relative;flex:1;min-width:0;cursor:pointer}
+.modes input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.modes span {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  height:39px;border-radius:8px;font-size:14px;font-weight:600;color:#505d70;
+}
+.modes svg {width:30px;height:30px;fill:currentColor}
+.modes input:hover+span {background:#f1f4fd;color:var(--blue)}
+.modes input:checked+span {background:var(--blue);color:white}
+.modes input:focus-visible+span {outline:3px solid #7999ed;outline-offset:2px}
+#compare-toggle {min-width:138px}
+.mode-bar.comparing #compare-toggle {background:#e7edff;color:var(--blue);border-color:#9badde}
+.mode-bar.comparing .modes span {background:none;color:#505d70}
+.mode-bar.comparing .modes input:hover+span {background:#f1f4fd;color:var(--blue)}
 .pad {position:relative;flex:1;min-height:375px; isolation:isolate}
 .pad::before {
   content:"";position:absolute;inset:2px -2px -4px 3px;z-index:-1;
@@ -171,6 +190,7 @@ dialog .source {font-size:12px;color:var(--sub)}
   .pad {height:var(--sheet-height);flex:auto;min-height:0}
   .controls {padding:20px 24px}
   .inks {justify-content:flex-start;gap:15px}
+  .mode-bar {margin-bottom:22px}
   .toolbar {margin-top:20px}
   .pad::after {width:108px;height:29px;top:-12px}
 }
@@ -187,6 +207,12 @@ dialog .source {font-size:12px;color:var(--sub)}
   .workspace {margin-top:27px;gap:20px}
   :root {--sheet-height:clamp(190px,32svh,340px)}
   .squared {background-size:18px 18px}
+  .mode-bar {gap:7px;margin-bottom:19px}
+  .modes {padding:2px;border-radius:10px}
+  .modes span {height:34px;font-size:12px;gap:3px}
+  .modes svg {width:21px;height:21px}
+  #compare-toggle {min-width:92px;font-size:12px;padding:0 8px;gap:4px}
+  #compare-toggle svg {width:15px;height:15px}
   .toolbar {margin-top:17px;gap:6px}
   .toolbar button:not(.zoom button,#grid-toggle) {font-size:12px;gap:5px;padding-inline:10px}
   #grid-toggle {width:34px}
@@ -200,6 +226,7 @@ dialog .source {font-size:12px;color:var(--sub)}
 @media(max-width:380px) {
   .flourish {display:none}
   .brand {width:110px}
+  .modes svg {display:none}
   .toolbar {gap:4px}
   .toolbar button:not(.zoom button,#grid-toggle) {padding-inline:7px;gap:4px}
   .toolbar #play svg {display:none}
@@ -211,10 +238,10 @@ dialog .source {font-size:12px;color:var(--sub)}
 
 /* Keep the ink in view when adjusting the lower sliders on a phone. */
 @media (max-width:870px) and (min-height:560px) {
-  html {scroll-padding-top:calc(var(--sheet-height) + 108px)}
+  html {scroll-padding-top:calc(var(--sheet-height) + 174px)}
   .writing {
     z-index:1; position:sticky; top:0; align-self:start; background:#f5f4ef;
-    padding-block:17px 16px; margin-block:-17px -16px;
+    padding-block:8px 16px; margin-block:-8px -16px;
   }
   .writing::before {content:"";position:absolute;inset:0 -4vw;background:inherit;z-index:-1}
   #notice {top:auto;bottom:-2px}

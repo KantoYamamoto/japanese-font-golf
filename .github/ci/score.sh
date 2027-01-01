@@ -42,7 +42,7 @@ done
 # Publish the trusted demo separately from the offline font scorer.
 demo="$RUNNER_TEMP/leaderboard/handwriting"
 mkdir -p "$demo"
-for asset in index.html style.css app.js pen.js strokes.js hand.js model.js endings.js kanji.js kanji-model.js kanji.bin; do
+for asset in index.html style.css app.js pen.js strokes.js hand.js model.js endings.js motion.js kanji.js kanji-model.js kanji.bin; do
   test -s "handwriting/$asset"
   cp "handwriting/$asset" "$demo/"
 done

@@ -1,4 +1,5 @@
 import {kana, write, outline, supported, usesBank, isKanji} from './pen.js';
+import {distanceAt} from './motion.js';
 import {installKanji} from './kanji.js';
 
 const $ = id => document.getElementById(id);
@@ -8,15 +9,21 @@ const inks = [
   ['藍色','#2345a4'], ['墨色','#23252b'], ['朱色','#c94932'],
   ['深緑','#176c5d'], ['すみれ色','#7955a0'],
 ];
+const modes = {pen:'硬筆', brush:'毛筆', quick:'速書き'};
+const modeInputs = document.querySelectorAll('input[name="mode"]');
+let comparing = location.hash === '#compare-all';
 const penSample = '永　水　木';
+const cornerSample = '山　七　九';
 const examples = [
-  input.value, 'あああああ\nあああああ', '木々の間を\n風がぬける。', '春の海\nひねもすのたり\nのたりかな',
+  input.value, 'あああああ\nあああああ', cornerSample, '木々の間を\n風がぬける。', '春の海\nひねもすのたり\nのたりかな',
   '雨上がりの\n虹を見た。', 'ふわふわの\nわたあめ。',
 ];
 const svgNS = 'http://www.w3.org/2000/svg';
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const letters = [];
-let ink = inks[0][1], sample = 0, customSize = null;
+let ink = inks[0][1], sample = 0;
+const zoom = {single:null, comparison:null};
+const view = () => comparing ? 'comparison' : 'single';
 let bankStatus = 'loading';
 let size, sheet, playback, tracks = [];
 
@@ -56,7 +63,7 @@ function currentStyle() {
 }
 
 function brush() {
-  const values = {style: currentStyle()};
+  const values = {style: currentStyle(), mode: document.querySelector('input[name=mode]:checked').value};
   for (const slider of sliders) {
     const label = slider.value + '%';
     document.querySelector('output[for="' + slider.id + '"]').textContent = label;
@@ -67,8 +74,12 @@ function brush() {
   return values;
 }
 
+function isDemo() {
+  return input.value === penSample || input.value === cornerSample;
+}
+
 function advance(char) {
-  if (char === '　' && input.value === penSample) return .26;
+  if (char === '　' && isDemo()) return .26;
   if ('、。,.？！!? '.includes(char)) return 0.53;
   return 1;
 }
@@ -97,46 +108,79 @@ function addLetter(parent, char, seed, transform, settings, timeline) {
   for (const [index,line] of strokes.entries()) {
     const path = svg('path',{d:outline(line),'data-ending':line.ending});
     group.append(path);
-    if (timeline) timeline.push({path, line, number:index+1, length:line.at(-1).length});
+    if (timeline) timeline.push({path, line, number:index+1});
   }
   parent.append(group);
 }
 
+// Each row uses a common grid across modes, so a letter stays aligned
+// when the pressure, style, or mode changes.
 function render() {
   stop();
   const settings = brush();
   const width = paper.clientWidth;
+  const gutter = comparing ? (width < 500 ? 53 : 80) : 0;
+  const writingWidth = width - gutter;
   const all = letters.length === kana.length && letters.every((x,i) => x.char === kana[i]);
   const natural = layout(Infinity);
   const columns = Math.min(8, Math.max(5.75,...natural.map(row => row.width)));
-  const auto = input.value === penSample ? Math.min(width/4.2, paper.clientHeight/1.8)
+  const blockRows = Math.min(3, natural.length);
+  const auto = comparing
+    ? Math.min(writingWidth / (isDemo() ? 4.2 : all ? 10.9 : columns+.8),
+        (paper.clientHeight-18) / (3 * (1.18*blockRows + .35)))
+    : isDemo() ? Math.min(width/4.2, paper.clientHeight/1.8)
     : all ? Math.min(width/10.9, paper.clientHeight/6.9)
     : Math.min(118, width/(columns+.8), paper.clientHeight/(natural.length === 3 ? 4.4 : 3.45));
-  const max = Math.min(320, Math.floor(width/1.2));
-  size = Math.min(max, customSize ?? Math.floor(auto));
+  const max = Math.min(320, Math.floor(writingWidth/1.2));
+  size = Math.min(max, zoom[view()] ?? Math.max(20, Math.floor(auto)));
   $('size').textContent = size + 'px';
   $('larger').disabled = size >= max;
   $('smaller').disabled = size <= 20;
-  const rows = layout(Math.max(1,width/size - (size > width/2 ? .15 : .62)));
-  const lineHeight = size * 1.32;
-  const height = Math.ceil(rows.length*lineHeight + size*.26);
-  sheet = svg('svg',{viewBox:'0 0 ' + width + ' ' + height, width, height,
-                    role:'img', 'aria-label':input.value, fill:ink});
+
+  $('compare-toggle').setAttribute('aria-pressed',String(comparing));
+  $('compare-toggle').querySelector('span').textContent = comparing ? '1種に戻す' : '3種を比較';
+  document.querySelector('.mode-bar').classList.toggle('comparing',comparing);
+  const visible = comparing ? Object.keys(modes) : [settings.mode];
+  const rows = layout(Math.max(1,writingWidth/size - (size > writingWidth/2 ? .15 : .62)));
+  const lineHeight = size * (comparing ? 1.18 : 1.32);
+  // Long paragraphs alternate one line at a time to keep all styles nearby.
+  const interleave = comparing && rows.length > 3;
+  const pad = size * (comparing ? .35 : .26);
+  const blockHeight = (interleave ? 1 : rows.length)*lineHeight + pad;
+  const height = Math.ceil(blockHeight * visible.length * (interleave ? rows.length : 1));
+  sheet = svg('svg',{viewBox:'0 0 ' + width + ' ' + height, width, height, role:'img',
+    'aria-label':visible.map(m=>modes[m]).join('・')+'　'+input.value, fill:ink});
   tracks = [];
-  rows.forEach((row,index) => {
-    const left = (width - row.width*size)/2;
-    const y = size*.29 + lineHeight*index;
-    for (const {char,seed,x,index} of row.letters) {
-      const first = tracks.length;
-      addLetter(sheet, char, seed, 'translate('+(left+x*size)+' '+y+') scale('+(size/109)+')',settings,tracks);
-      for (const track of tracks.slice(first)) Object.assign(track,{index,y});
-    }
+  visible.forEach((mode,slot) => {
+    const group = svg('g',{'data-mode':mode});
+    sheet.append(group);
+    rows.forEach((row,rowIndex) => {
+      const top = (slot + (interleave ? rowIndex*visible.length : 0))*blockHeight;
+      if (comparing && (!rowIndex || interleave) && $('empty').hidden) {
+        const label = svg('text',{x:gutter/2+3, y:top + blockHeight/2,
+          'text-anchor':'middle','dominant-baseline':'central','font-size':width<500?11:13,
+          'font-family':'system-ui,sans-serif','font-weight':600, fill:'#566582'});
+        label.textContent = modes[mode];
+        group.append(label);
+        if (top) group.append(svg('line',{x1:10,x2:width-10,y1:top,y2:top,
+          stroke:slot ? '#c6cede' : '#9aa8be','stroke-dasharray':slot ? '3 4' : 'none'}));
+      }
+      const left = gutter + (writingWidth-row.width*size)/2;
+      const y = top + (interleave ? 0 : rowIndex*lineHeight) + (pad + lineHeight-size)/2;
+      for (const {char,seed,x,index} of row.letters) {
+        const first = tracks.length;
+        const transform = 'translate('+(left+x*size)+' '+y+') scale('+(size/109)+')';
+        addLetter(group,char,seed,transform,{...settings,mode},comparing ? null : tracks);
+        for (let j = first; j < tracks.length; j++) Object.assign(tracks[j],{index,y});
+      }
+    });
   });
   art.replaceChildren(sheet);
   const waiting = bankStatus === 'loading' && letters.some(l => !supported(l.char));
-  $('play').disabled = waiting || !tracks.length;
-  $('rewrite').disabled = waiting || !tracks.length || !settings.variation;
+  $('play').disabled = waiting || comparing || !tracks.length;
+  $('rewrite').disabled = waiting || !$('empty').hidden || !settings.variation;
   $('notice').textContent = waiting ? '漢字の筆順を読み込んでいます…'
+    : comparing ? '書き方をひとつ選ぶと再生できます。'
     : settings.variation ? '' : '揺れが0のときは、毎回同じ形になります。';
 }
 
@@ -162,7 +206,7 @@ function play() {
   for (const {path} of tracks) path.setAttribute('visibility','hidden');
   let i = 0, start = performance.now();
   function frame(time) {
-    const {path,line,length,number} = tracks[i];
+    const {path,line,number} = tracks[i];
     const elapsed = time - start;
     if (elapsed >= 0) {
       if (path.hasAttribute('visibility')) {
@@ -173,15 +217,10 @@ function play() {
         }
         path.removeAttribute('visibility');
       }
-      const t = Math.min(1, elapsed / (120 + 2.45 * length));
-      // Slow down into a stop. Let a sweep accelerate as the pen lifts.
-      const progress = line.ending === '止め' ? t + .35*t*(1-t)
-        : line.ending.endsWith('払い') ? t - .28*t*(1-t) : t;
-      path.setAttribute('d',outline(line, length*progress));
-      if (t === 1) {
+      path.setAttribute('d',outline(line, distanceAt(line,elapsed)));
+      if (elapsed >= line.at(-1).time) {
         if (++i === tracks.length) return stop();
-        const pause = line.ending === '止め' ? 92 : 52;
-        start = time + (tracks[i].path.parentNode === path.parentNode ? pause : 145);
+        start = time + (tracks[i].path.parentNode === path.parentNode ? line.pause : line.gap);
       }
     }
     playback = requestAnimationFrame(frame);
@@ -217,7 +256,7 @@ function save() {
   const data = new XMLSerializer().serializeToString(copy);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data],{type:'image/svg+xml;charset=utf-8'}));
-  a.download = 'ゆらぎかな.svg';
+  a.download = comparing ? 'ゆらぎかな-比較.svg' : 'ゆらぎかな.svg';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -236,35 +275,54 @@ color(ink);
 input.addEventListener('input', readText);
 for (const slider of sliders) slider.oninput = render;
 for (const option of document.querySelectorAll('input[name="style"]')) option.onchange = render;
+function showComparison(show) {
+  comparing = show;
+  if (show || location.hash === '#compare-all') {
+    const anchor = show ? '#compare-all' : '';
+    history.replaceState(null, '', location.pathname + location.search + anchor);
+  }
+  paper.scrollTop = 0;
+  render();
+}
+
+for (const option of modeInputs) {
+  // Click on the already-selected mode also exits the comparison.
+  option.onclick = () => showComparison(false);
+  const demo = option.nextElementSibling.querySelector('svg');
+  addLetter(demo,'あ',123,'translate(0 0)',{care:.58, pressure:.51, variation:0, mode:option.value});
+}
+$('compare-toggle').onclick = () => showComparison(!comparing);
+window.addEventListener('hashchange', () => showComparison(location.hash === '#compare-all'));
 $('rewrite').onclick = () => {
   for (const letter of letters) letter.seed = randomSeed();
   render();
 };
 $('kanji').onclick = () => {
   input.value = penSample;
-  customSize = null;
+  zoom.single = zoom.comparison = null;
   readText();
 };
 $('all').onclick = () => {
   input.value = kana.join('');
-  customSize = null;
+  zoom.single = zoom.comparison = null;
   readText();
 };
 $('example').onclick = () => {
   sample = (sample+1)%examples.length;
   input.value = examples[sample];
-  customSize = null;
+  zoom.single = zoom.comparison = null;
   readText();
 };
 $('defaults').onclick = () => {
   for (const slider of sliders) slider.value = slider.defaultValue;
   document.querySelector('input[value="hand"]').checked = true;
+  document.querySelector('input[value="pen"]').checked = true;
   color(inks[0][1]);
-  customSize = null;
-  render();
+  zoom.single = zoom.comparison = null;
+  showComparison(false);
 };
-$('smaller').onclick = () => { customSize = Math.max(20,Math.round(size/1.25)); render(); };
-$('larger').onclick = () => { customSize = Math.round(size*1.25); render(); };
+$('smaller').onclick = () => { zoom[view()] = Math.max(20,Math.round(size/1.25)); render(); };
+$('larger').onclick = () => { zoom[view()] = Math.round(size*1.25); render(); };
 $('grid-toggle').onclick = event => {
   event.currentTarget.setAttribute('aria-pressed', String(paper.classList.toggle('squared')));
 };

@@ -1,5 +1,6 @@
 // One centerline per stroke, many possible outlines. All geometry is in a 109-unit square.
-import { ending, penProfile } from './endings.js';
+import { ending } from './endings.js';
+import { trace } from './motion.js';
 import { getKanji, hasKanji } from './kanji.js';
 import { makeWarp } from './kanji-model.js';
 import { predict } from './hand.js';
@@ -88,8 +89,32 @@ function noises(seed) {
   };
 }
 
-export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
+// Give closely stacked horizontal strokes (as in 書) room for white
+// space. Compare at the center of the overlap, even on rising baselines.
+function spaceHorizontals(lines) {
+  const bars = [];
+  for (const line of lines) {
+    const a = line[0], b = line.at(-1);
+    if (b.x-a.x < 12 || Math.abs(b.y-a.y) > .35*(b.x-a.x) || b.length > 1.2*(b.x-a.x)) continue;
+    const y = x => a.y + (b.y-a.y)*(x-a.x)/(b.x-a.x);
+    const bar = {line, a, b, y, radius:line[Math.floor(line.length/2)].r, scale:1};
+    for (const other of bars) {
+      const l = Math.max(a.x,other.a.x), r = Math.min(b.x,other.b.x);
+      if (r-l < 8) continue;
+      const mid = (l+r)/2;
+      const space = Math.abs(y(mid)-other.y(mid));
+      const scale = Math.max(.65, .76*space/(bar.radius+other.radius));
+      bar.scale = Math.min(bar.scale,scale);
+      other.scale = Math.min(other.scale,scale);
+    }
+    bars.push(bar);
+  }
+  for (const {line,scale} of bars) for (const p of line) p.r *= scale;
+}
+
+export function write(char, seed, {care, pressure, variation, style = 'hand', mode = 'pen'}) {
   const random = noises(seed);
+  const quick = mode === 'quick', brush = mode === 'brush';
   const rush = 1 - care;
   const hand = style === 'hand';
   const amount = variation * (0.52 + 0.94 * rush);
@@ -101,26 +126,27 @@ export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
   const warp = hand && kanji ? makeWarp(random, strength, care, strokes.length) : null;
   // The learned modes supply the main variation. Preserve shared junctions
   // in dense kanji by damping independent motion of individual strokes.
-  const drift = amount * (kanji ? .17 : hand ? .34 : 1);
-  const angle = random() * 0.119 * drift - rush * 0.051;
-  const slant = (hand ? 0.12 : 0.18) * rush + random() * 0.13 * drift;
-  const width = 1 - 0.09 * rush + random() * 0.105 * drift;
+  const drift = amount * (kanji ? .17 : hand ? .34 : 1) * (quick ? 1.24 : brush ? .68 : 1);
+  const angle = random() * 0.119 * drift - rush * 0.051 - (quick ? .07 : 0);
+  const slant = (hand ? 0.12 : 0.18) * rush + random() * 0.13 * drift + (quick ? .17 + .08*rush : brush ? -.045 : 0);
+  const width = 1 - 0.09 * rush + random() * 0.105 * drift - (quick ? .085 : 0);
   const height = 1 + random() * 0.105 * drift;
   const ox = 54.5 + random() * 3.6 * amount;
   const oy = 54.5 + random() * 5.6 * amount;
   const waveX = random() * PI, waveY = random() * PI;
   const density = kanji ? Math.min(1, Math.sqrt(6.5 / strokes.length)) : 1;
-  const nib = density * (1.16 + pressure * 3.05) * (1 + random() * 0.105 * amount);
+  const thickness = brush ? 2.45 + 4.78*pressure : quick ? 1.13 + 3.08*pressure : 1.08 + 2.7*pressure;
+  const nib = density * thickness * (1 + random() * .105 * amount);
 
   const lines = strokes.map(({points:curve, type = '', fit = []}, index) => {
     const points = sample(curve, ...fit);
     const kind = ending(source.letter, index, type, points);
-    const profile = penProfile(kind, points, care);
-    const flick = kanji ? 0 : rush;
+    const flick = kanji ? 0 : rush * (quick ? 1.6 : brush ? .4 : 1);
     const dx = random() * drift * 2.25, dy = random() * drift * 2.25;
     const bend = random() * drift * 2.9, bow = random() * drift * 3.6;
     const phase = random() * PI;
-    const weight = nib * (1 + random() * amount * 0.11);
+    const fine = brush && ('.。゚'.includes(char) || (source.accent && !fit.length));
+    const weight = nib * (fine ? .6 : 1) * (1 + random() * amount * 0.11);
     const total = points.at(-1).length;
     const line = points.map(({x, y, length}) => {
       const t = length / total;
@@ -138,30 +164,52 @@ export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
       };
     });
     line.ending = kind;
-    for (let i = 0; i < line.length; i++) {
-      const p = line[i], before = line[Math.max(i-1, 0)], after = line[Math.min(i+1, line.length-1)];
-      const angle = Math.atan2(after.y - before.y, after.x - before.x);
-      const t = p.length / total;
-      const touch = (1 - 0.29*(1-t)**5) * profile(t);
-      p.r = weight * touch * (0.91 + 0.15*sin(angle-0.36)
-        + drift * 0.085 * cos(p.length/13 + phase) + 0.06*sin(t*PI*2));
-    }
+    trace(line, {mode, care, weight, phase, drift});
     return line;
   });
-  // Keep a very loose stroke or accent from intruding on the next letter.
-  const limit = '、。？！,.?!'.includes(char) ? 56 : 108;
-  let min = Infinity, max = -Infinity;
-  for (const line of lines) {
-    for (const p of line) {
-      min = Math.min(min, p.x-p.r);
-      max = Math.max(max, p.x+p.r);
+  // A rapid lift leads into the next stroke without joining separate lines.
+  if (quick) {
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i-1], tip = line.at(-1), next = lines[i][0];
+      const x = next.x-tip.x, y = next.y-tip.y;
+      const pull = (kanji ? .85 : 2.45) * (1.25-care*.56) / Math.max(16,hypot(x,y));
+      for (const p of line) {
+        const lead = pull * (p.length/tip.length)**5;
+        p.x += lead*x;
+        p.y += lead*y;
+      }
     }
   }
-  if (min < 1 || max > limit) {
-    const scale = Math.min(1, (limit-1)/(max-min));
-    const shift = Math.max(1-min*scale, Math.min(0, limit-max*scale));
-    for (const line of lines) {
-      for (const p of line) p.x = p.x*scale + shift;
+  if (kanji) spaceHorizontals(lines);
+  // Center heavy, asymmetric kanji by their ink distribution. A small
+  // residual offset preserves the writer's baseline and deliberate margins.
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  let mass = 0, mx = 0, my = 0;
+  for (const line of lines) {
+    let previous = 0;
+    for (const p of line) {
+      const radius = p.r * (brush ? 1.38 : 1);
+      left = Math.min(left,p.x-radius);
+      right = Math.max(right,p.x+radius);
+      top = Math.min(top,p.y-radius);
+      bottom = Math.max(bottom,p.y+radius);
+      const area = (p.length-previous)*p.r;
+      mass += area;
+      mx += p.x*area;
+      my += p.y*area;
+      previous = p.length;
+    }
+  }
+  const center = kanji ? .17*care : 0;
+  const limit = '、。？！,.?!'.includes(char) ? 56 : 108;
+  const scale = Math.min(1, (limit-1)/(right-left), 117/(bottom-top));
+  const dx = Math.max(1-left*scale, Math.min(center*(ox-mx/mass), limit-right*scale));
+  const dy = Math.max(-4-top*scale, Math.min(center*(oy-my/mass), 113-bottom*scale));
+  for (const line of lines) {
+    for (const p of line) {
+      p.x = p.x*scale + dx;
+      p.y = p.y*scale + dy;
+      p.r *= scale;
     }
   }
   return lines;
@@ -171,6 +219,27 @@ export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
 // round caps stay smooth at any zoom, including in the standalone SVG.
 const num = n => +n.toFixed(2);
 const point = p => num(p.x) + ' ' + num(p.y);
+// If the brush is wider than a bend, its inside edge runs backwards
+// and crosses itself. Trim the local loop at the intersection before
+// smoothing the outline, keeping intentional loops in letters like の.
+function trimLoop(side) {
+  const d = side.at(-1), c = side.at(-2);
+  const dx = d.x-c.x, dy = d.y-c.y;
+  for (let j = side.length-4; j >= 0; j--) {
+    const a = side[j], b = side[j+1];
+    if (d.length - a.length > 4*(d.r+a.r)) break;
+    const x = b.x-a.x, y = b.y-a.y;
+    const det = x*dy-y*dx;
+    if (Math.abs(det) < .0001) continue;
+    const t = ((c.x-a.x)*dy-(c.y-a.y)*dx)/det;
+    const u = ((c.x-a.x)*y-(c.y-a.y)*x)/det;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+      side.splice(j+1, side.length-j-2, {...c, x:a.x+x*t, y:a.y+y*t});
+      return;
+    }
+  }
+}
+
 function edge(points) {
   let d = '';
   for (let i = 1; i < points.length - 1; i++) {
@@ -188,7 +257,7 @@ export function outline(line, length = Infinity) {
     const a = line[end-1], b = line[end];
     const t = (length - a.length) / (b.length - a.length);
     pts = line.slice(0, end);
-    pts.push({x:a.x + t*(b.x-a.x), y:a.y + t*(b.y-a.y), r:a.r + t*(b.r-a.r)});
+    pts.push({length, x:a.x + t*(b.x-a.x), y:a.y + t*(b.y-a.y), r:a.r + t*(b.r-a.r)});
   }
   const left = [], right = [];
   for (let i = 0; i < pts.length; i++) {
@@ -196,11 +265,26 @@ export function outline(line, length = Infinity) {
     const p = pts[i];
     const a = Math.atan2(next.y-prev.y, next.x-prev.x);
     const dx = p.r*sin(a), dy = p.r*cos(a);
-    left.push({x:p.x + dx, y:p.y - dy});
-    right.push({x:p.x - dx, y:p.y + dy});
+    left.push({x:p.x + dx, y:p.y - dy, length:p.length, r:p.r});
+    right.push({x:p.x - dx, y:p.y + dy, length:p.length, r:p.r});
+    if (line.mode === 'brush' && i >= 3) {
+      trimLoop(left);
+      trimLoop(right);
+    }
   }
-  const cap = (r, end) => 'A' + num(r) + ' ' + num(r) + ' 0 0 1 ' + point(end);
+  // An oblique brush contact leaves one longer shoulder and a short heel.
+  // Keep the moving tip round until it reaches the end of the stroke.
+  function cap(p, from, to, atStart) {
+    const r = num(p.r);
+    if (line.mode !== 'brush' || (!atStart && (pts !== line || line.ending !== '止め'))) {
+      return 'A' + r + ' ' + r + ' 0 0 1 ' + point(to);
+    }
+    const dx = (to.y-from.y)/2, dy = (from.x-to.x)/2;
+    const slant = .64 * Math.cos(2*p.direction);
+    const shoulder = (a,d) => point({x:a.x + dx*d, y:a.y + dy*d});
+    return 'C' + shoulder(from, .74-slant) + ' ' + shoulder(to, .74+slant) + ' ' + point(to);
+  }
   right.reverse();
-  return 'M' + point(left[0]) + edge(left) + cap(pts.at(-1).r, right[0])
-    + edge(right) + cap(pts[0].r, left[0]) + 'Z';
+  return 'M' + point(left[0]) + edge(left) + cap(pts.at(-1),left.at(-1),right[0],false)
+    + edge(right) + cap(pts[0],right.at(-1),left[0],true) + 'Z';
 }
