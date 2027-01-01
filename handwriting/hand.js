@@ -26,20 +26,27 @@ function curve(points) {
   return d;
 }
 
-export function predict(char, random, amount) {
+export function predict(char, random, amount, offsets, residual) {
   const model = alphabet.get(char);
   if (!model) return null;
   const {size, lengths} = model;
   // Bounded draws avoid combining improbable extremes into an illegible letter.
   const z = Array.from({length:3}, () => random()+random()+random());
-  const strength = amount / Math.max(1, Math.hypot(...z)/2);
+  let strength = amount / Math.max(1, Math.hypot(...z)/2);
+  // Mix in one occurrence's offsets after bounding the writer's shape,
+  // then decode the three shared components just once.
+  if (offsets) {
+    for (let j=0; j<3; j++) z[j] = strength*z[j] + offsets[j];
+    strength = 1;
+  }
   let i = model.pos;
-  return Array.from(lengths, length => {
+  return Array.from(lengths, (length,stroke) => {
     const points = [];
     for (let k = 0; k < 2*length; k++, i++) {
       const delta = z[0]*bytes[i+size] + z[1]*bytes[i+2*size] + z[2]*bytes[i+3*size];
       points.push(54.5 + bytes[i]/2 + strength*delta/4);
     }
+    if (residual) residual(stroke,points);
     return curve(points);
   });
 }
