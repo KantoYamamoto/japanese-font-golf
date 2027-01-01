@@ -38,3 +38,11 @@ docker run --rm --init --user "$(id -u):$(id -g)" \
 for asset in "${assets[@]}"; do
   test -s "$RUNNER_TEMP/leaderboard/$asset"
 done
+
+# Publish the trusted demo separately from the offline font scorer.
+demo="$RUNNER_TEMP/leaderboard/handwriting"
+mkdir -p "$demo"
+for asset in index.html style.css app.js pen.js strokes.js; do
+  test -s "handwriting/$asset"
+  cp "handwriting/$asset" "$demo/"
+done
