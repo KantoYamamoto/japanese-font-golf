@@ -4,7 +4,7 @@
 
 [**リーダーボードで好きな文章を試す**](https://kantoyamamoto.github.io/japanese-font-golf/) ・ [提出方法](#提出方法) ・ [ルール](RULES.md) ・ [計測履歴](https://github.com/KantoYamamoto/japanese-font-golf/actions)
 
-[**ゆらぎかなで手書きのひらがなを試す**](https://kantoyamamoto.github.io/japanese-font-golf/handwriting/) ・ [筆跡のしくみとデータの出典](handwriting/)
+[**ゆらぎかなで漢字とかなの手書きを試す**](https://kantoyamamoto.github.io/japanese-font-golf/handwriting/) ・ [筆跡のしくみとデータの出典](handwriting/)
 
 ## 計測結果
 
