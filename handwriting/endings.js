@@ -15,7 +15,7 @@ const ends = {S:'止め', H:'はね', F:'払い'};
 
 // Measure the exit from the actual bend, including hooks on strokes that
 // KanjiVG labels as simple verticals (the first stroke of 氷, for example).
-function upturn(line) {
+export function upturn(line) {
   const tip = line.at(-1);
   let bottom = tip;
   for (let i = line.length - 2; i >= 0; i--) {

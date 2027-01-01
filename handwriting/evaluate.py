@@ -47,7 +47,7 @@ def distance(reference, result):
 def evaluate(data):
     with TemporaryDirectory() as folder:
         temp = Path(folder)
-        for name in ('hand.js', 'pen.js', 'strokes.js', 'endings.js', 'kanji.js', 'kanji-model.js'):
+        for name in ('hand.js', 'pen.js', 'strokes.js', 'endings.js', 'motion.js', 'kanji.js', 'kanji-model.js'):
             copyfile(Path(__file__).with_name(name), temp/name)
         save({c:rows[:-1] for c,rows in data.items()}, temp/'model.js')
         demo = json.loads(subprocess.check_output(
