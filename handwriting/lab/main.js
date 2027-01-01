@@ -46,6 +46,7 @@ function read() {
 }
 
 function columns() {
+  if (sample?.hasAttribute('data-single-line')) return Array.from(sample.dataset.sample).length;
   const width = $('#work').clientWidth;
   if (sample===structureSample) return width<610 ? 5 : 10;
   return width<480 ? 5 : width<610 ? 7 : 10;
