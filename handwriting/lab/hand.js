@@ -1,5 +1,5 @@
 import {aim} from './aim.js';
-import {follow} from './dynamics.js';
+import {follow,retime} from './dynamics.js';
 import {correct} from './correction.js';
 import {anticipate, flight} from './flight.js';
 import {measure} from './skeleton.js';
@@ -7,7 +7,7 @@ import {noise, seedAt} from './rhythm.js';
 import {allowSlip} from './slips.js';
 
 // Pressure here follows the stroke's intent, independent of the speed plan.
-function command(line, settings, density, phase) {
+function command(line, settings, density, phase, rhythm) {
   const {mode, pressure, variation} = settings;
   const brush = mode==='brush', quick = mode==='quick';
   const tip = line.ending;
@@ -18,6 +18,11 @@ function command(line, settings, density, phase) {
   if (hook) for (const p of line) if (span-p.length < 17 && p.y > heel.y) heel = p;
   const hookLength = Math.max(4,span-heel.length);
   const duration = (quick ? 43+span*1.12 : brush ? 105+span*3.08 : 78+span*1.97);
+  const flow = rhythm?.flow || 0;
+  const impulse = rhythm ? .46*rhythm.release + .32*rhythm.drive + .22*Math.sin(phase) : 0;
+  // A hard point leaves most of a long kana stroke at full width. Changing
+  // the lift onset preserves the writer's release while allowing a short flick.
+  const release = flow*((brush ? 1.7 : quick ? 3.1 : 5.8) - 1.6*impulse);
   for (let i=0; i<line.length; i++) {
     const p = line[i], t = p.length/span;
     const entry = (1-t)**6, exit = t**6;
@@ -29,11 +34,12 @@ function command(line, settings, density, phase) {
       finish = (.04+.96*Math.min(1,left)**.78)*(1+.21*Math.exp(-5*(left-1)**2));
     } else if (dot) finish = .58+.52*Math.sin(t*1.96);
     else if (stop) finish = 1 + exit*(brush ? .20 : quick ? -.33 : .09);
-    else if (tip==='右払い') finish = (.67+.75*t)*(1-.96*t**6);
-    else finish = 1-.96*t**(tip==='左払い' ? 2.05 : 2.85);
+    else if (tip==='右払い') finish = (.67+.75*t)*(1-.96*t**(6-2*flow*impulse));
+    else finish = 1-.96*t**(tip==='左払い' ? 2.05+.32*release : 2.85+release);
     const load = brush ? .72+.31*angle*angle+.24*entry+.23*corner
       : quick ? .91+.12*angle-.41*entry : .96+.04*angle-.17*entry+.08*corner;
-    p.r = Math.max(.03,width*load*finish);
+    const touch = 1+flow*(.11*impulse*(exit-entry)+.06*corner-.055*entry);
+    p.r = Math.max(.03,width*load*finish*touch);
     const dwell = 1 + .5*entry + 1.6*corner + (stop ? .88 : -.35)*exit;
     const pulse = 1 + .12*variation*Math.cos(phase+5*t);
     p.time = i ? line[i-1].time + (p.length-line[i-1].length)/span*duration*dwell*pulse : 0;
@@ -84,7 +90,8 @@ export function execute(items, settings) {
       if (path) anticipate(line, path.out, strength, false);
       if (correction) correct(targets,lines,k,care);
       measure(line);
-      command(line,settings,density,Math.PI*random());
+      command(line,settings,density,Math.PI*random(),state.rhythm);
+      if (settings.pulse && state.rhythm) retime(line,state.rhythm.flow);
       follow(line,{
         pressure:state.pressure, tempo:state.tempo, phase:Math.PI*random(),
         variation:state.amount, inertia, elasticity,

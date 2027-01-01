@@ -26,7 +26,7 @@ function curve(points) {
   return d;
 }
 
-export function predict(char, random, amount, offsets) {
+export function predict(char, random, amount, offsets, residual) {
   const model = alphabet.get(char);
   if (!model) return null;
   const {size, lengths} = model;
@@ -40,12 +40,13 @@ export function predict(char, random, amount, offsets) {
     strength = 1;
   }
   let i = model.pos;
-  return Array.from(lengths, length => {
+  return Array.from(lengths, (length,stroke) => {
     const points = [];
     for (let k = 0; k < 2*length; k++, i++) {
       const delta = z[0]*bytes[i+size] + z[1]*bytes[i+2*size] + z[2]*bytes[i+3*size];
       points.push(54.5 + bytes[i]/2 + strength*delta/4);
     }
+    if (residual) residual(stroke,points);
     return curve(points);
   });
 }

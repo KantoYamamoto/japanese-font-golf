@@ -1,5 +1,50 @@
 // Design parameters in the 109-unit drawing space and milliseconds.
 // These are hypotheses about movement, not measured pen dynamics.
+
+// Invert the cumulative distance of a truncated lognormal speed pulse.
+// A short uniform component keeps the inverse finite at the two contacts.
+function pulseClock() {
+  const n = 128, distance = [0];
+  for (let i=1; i<=n; i++) {
+    const t = .12+i/n;
+    const speed = Math.exp(-.5*(Math.log(t/.46)/.43)**2)/t;
+    distance.push(distance.at(-1)+speed+.19);
+  }
+  let j=1;
+  return Float64Array.from({length:n+1},(_,i)=>{
+    const d = distance[n]*i/n;
+    while (j<n && distance[j]<d) j++;
+    return (j-1+(d-distance[j-1])/(distance[j]-distance[j-1]))/n;
+  });
+}
+const clock = pulseClock();
+
+// Start a new gesture at the strongest turn in a neighbourhood. Blend the
+// pulse with the old timing so bends slow the pen without stopping it.
+export function retime(line, strength) {
+  if (!strength || line.length<4) return;
+  const end = line.length-1, breaks = [0];
+  for (let i=1; i<end; i++) {
+    const p = line[i], previous = breaks.at(-1);
+    if (p.fold<.12 || p.fold<line[i-1].fold || p.fold<line[i+1].fold ||
+        p.length<9 || line[end].length-p.length<9) continue;
+    if (p.length-line[previous].length>=12) breaks.push(i);
+    else if (previous && p.fold>line[previous].fold) breaks[breaks.length-1] = i;
+  }
+  breaks.push(end);
+  for (let k=1; k<breaks.length; k++) {
+    const a = line[breaks[k-1]], b = line[breaks[k]];
+    const flick = b===line[end] && line.ending!=='止め';
+    const blend = strength*(flick ? .47 : .79);
+    for (let i=breaks[k-1]+1; i<breaks[k]; i++) {
+      const p = line[i], t = (p.length-a.length)/(b.length-a.length)*(clock.length-1);
+      const j = Math.min(clock.length-2,Math.floor(t));
+      const time = clock[j]+(clock[j+1]-clock[j])*(t-j);
+      p.time += blend*(a.time + time*(b.time-a.time) - p.time);
+    }
+  }
+}
+
 function track(line, care) {
   const quick = line.mode === 'quick';
   const limit = quick ? 2.7 : 1.8;

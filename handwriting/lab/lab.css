@@ -40,9 +40,9 @@ h2,.edit>label {font-size:16px;font-weight:650;letter-spacing:.03em}
 .entry {gap:10px;align-items:stretch;margin:10px 0 13px}
 textarea {resize:vertical;flex:1;field-sizing:content;min-height:52px;max-height:165px;line-height:26px;font-size:17px;padding:12px 16px;background:white;border:1px solid #c9cecf;border-radius:8px}
 textarea:focus {outline-color:var(--blue)}
-.samples {flex-wrap:wrap;gap:7px;font-size:12px;color:var(--muted)}
+.samples {flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
 .samples span {margin-right:4px}
-.samples button {font-weight:500;border:1px solid var(--rule);padding:5px 12px;border-radius:20px;background:#fff}
+.samples button {font-weight:500;border:1px solid var(--rule);padding:5px 8px;border-radius:20px;background:#fff}
 .samples button[aria-pressed=true] {background:#e9eff3;border-color:#b5c8d6;color:var(--blue)}
 #hint,#status {font-size:13px;margin-top:12px;color:var(--muted);line-height:1.8}
 #status {color:var(--rust)}
@@ -65,6 +65,19 @@ textarea:focus {outline-color:var(--blue)}
 }
 .paper,aside,dialog {background:var(--paper);border:1px solid var(--rule);box-shadow:0 3px 6px #27352204,0 1px 2px #27352204;border-radius:13px}
 .paper {margin:24px 0 19px;overflow:hidden}
+#comparison {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px;margin-top:18px}
+#comparison:not([hidden])+.paper {margin-top:10px}
+#baseline,#blind,#method {background:white;font-size:13px;border:1px solid var(--rule);border-radius:7px;padding:7px 10px}
+.method {display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:13px}
+#blind {color:var(--blue)}
+#blindTest p {font-size:13px;line-height:1.8;margin-bottom:12px}
+#choices figure {margin:10px 0;padding-top:8px;border-top:1px solid var(--rule)}
+#choices figcaption {font-weight:600;font-size:13px;color:var(--blue)}
+@media(max-width:480px) {
+  #baseline,#blind,#comparison {font-size:12px}
+  #baseline,#blind {padding:7px 5px}
+  #blindTest {padding:14px;width:96%}
+}
 .sheet {padding:20px 26px 32px;position:relative}
 .sheet+.sheet,.transport,aside section+section {border-top:1px solid var(--rule)}
 .paperHead {gap:13px;margin-bottom:20px}

@@ -18,6 +18,11 @@ export function writer(settings) {
   const amount = variation*.86;
   const traits = noise(seedAt(seed, 400));
   const profile = Array.from({length:6}, traits);
+  // Which parts of a letter are flexible, how tightly the writer spaces
+  // letters, and how soon they release the nib persist across takes.
+  const style = noise(seedAt(seed,804));
+  const [lateral,vertical,spacing,release,lean] = Array.from({length:5},()=>settings.habits ? style() : 0);
+  const flow = (settings.flow || 0)*variation;
   const slow = Array(6).fill(0);
   let retention = 0;
   return {
@@ -36,12 +41,19 @@ export function writer(settings) {
       });
       retention = .83;
       const [tilt, size, grip, tempo, baseline, rise] = values;
-      return {
+      const state = {
         amount, size:1+.073*size, tilt:.097*tilt, rise:.06*rise,
         pressure:1+.21*grip, tempo:1+.24*tempo,
         dx:amount*change()*1.35, dy:baseline*4.3+amount*change()*.85,
         ease:mode==='quick' ? 1.33 : mode==='brush' ? .81 : 1,
       };
+      if (flow) {
+        const drive = Math.tanh(1.4*tempo-.55*grip);
+        state.rhythm = {flow,drive,lateral,vertical,spacing,release};
+        state.rise += flow*(.038*lean + .055*rise + .027*drive);
+        state.pressure *= 1+flow*(.09*grip-.05*drive);
+      }
+      return state;
     },
   };
 }

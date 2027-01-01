@@ -21,6 +21,18 @@ function silhouette(lines, settings) {
   return {left,right};
 }
 
+// The end of the previous stroke and the next landing share one boundary.
+// Keep a margin for the nib even when writing quickly. Pauses break the run.
+function gap(previous,item,source) {
+  const rhythm = item.state.rhythm;
+  if (!rhythm || previous.rest || item.advance<109) return 0;
+  const a = previous[source].at(-1).at(-1), b = item[source][0][0];
+  const reach = Math.cos(a.direction)+Math.cos(b.direction);
+  const lift = Math.min(1,Math.abs(a.y-b.y)/70);
+  const drive = (previous.state.rhythm.drive+rhythm.drive)/2;
+  return Math.max(-4,rhythm.flow*(4*rhythm.spacing-4.5*drive+2.5*lift-1.4*reach));
+}
+
 // Keep the control's line breaks. Plan the pen-up distance on skeletons,
 // then refine placement with the actual pressure, endpoints and corrections.
 export function placeLetters(items, settings, source) {
@@ -35,7 +47,7 @@ export function placeLetters(items, settings, source) {
         // A comma still leaves a pause. A narrow pair of kana can sit closer.
         let required = step*(previous.rest ? .78 : .51);
         for (let j=0; j<edge.length; j++) required = Math.max(required,edge[j]-shape.left[j]);
-        step = Math.min(step, .9*required+.1*step);
+        step = Math.min(step, .9*required+.1*step+gap(previous,item,source));
       }
       item.inkX = previous.inkX + step;
     }

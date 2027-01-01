@@ -8,7 +8,7 @@ import {generateStructure} from './structure.js';
 
 export const defaults = {
   seed:314, take:1, mode:'pen', care:.58, pressure:.46, variation:.86,
-  landing:.60, structure:.80, memory:true, air:true, correction:true, inertia:true, elasticity:true,
+  landing:.60, structure:.80, parallel:.65, flow:.75, pulse:true, memory:true, air:true, correction:true, inertia:true, elasticity:true,
   proportions:true, tuck:true, habits:true, mistakes:true, showSlip:false,
   columns:12, paired:false, slip:false,
 };
@@ -52,8 +52,8 @@ export function plan(text, options={}) {
     }
     const key = seedAt(takeSeed,position++);
     const state = author.move(key);
-    const shape = generateStructure(char,key,settings);
-    const targets = skeleton(char,state,preference(char,key,settings),settings,shape);
+    const shape = generateStructure(char,key,settings,state.rhythm);
+    const targets = skeleton(char,state,preference(char,key,settings),settings,shape,key);
     if (!targets.length || !supported(char)) {
       missing.add(char);
       x += advance;

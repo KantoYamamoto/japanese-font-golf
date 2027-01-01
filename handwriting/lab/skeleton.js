@@ -4,6 +4,9 @@ import {makeWarp} from '../kanji-model.js';
 import {predict} from '../hand.js';
 import {ending} from '../endings.js';
 import {reshape} from './structure.js';
+import {variationFor} from './variations.js';
+import {blendTraces} from './trace-blend.js';
+import {varyParallel} from './parallel.js';
 
 const small = 'ぁぃぅぇぉゃゅょっゎ';
 const marks = {
@@ -14,13 +17,18 @@ const marks = {
 const alias = {',':'、','.':'。','！':'!','？':'?'};
 const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
 
-function curves(char, random, amount, offsets) {
+function curves(char, random, amount, shape, settings) {
   const [base, mark] = char.normalize('NFD');
   const tiny = small.indexOf(base);
   const key = 'あいうえおやゆよつわ'[tiny] ?? base;
-  const learned = predict(key, random, amount, offsets);
+  const paths = blendTraces(key,shape,settings);
+  const sample = !paths && variationFor(key,shape,settings);
+  const mix = paths ? Math.min(1,2*shape.amount*settings.flow) : 0;
+  const guide = mix<1 && predict(key,random,amount,sample?.offsets ?? shape?.offsets,sample?.residual);
+  const learned = paths || guide;
   if (learned) {
-    const strokes = learned.map(points => ({points, key, kana:true, tiny:tiny>=0, accent:!!mark}));
+    const strokes = learned.map((points,i) => ({points, key, kana:true, tiny:tiny>=0, accent:!!mark,
+      guide:paths && guide && guide[i],mix}));
     for (const points of marks[mark] ?? []) strokes.push({points, key:mark, dot:true});
     return strokes;
   }
@@ -67,9 +75,24 @@ export function measure(line) {
   }
 }
 
-export function skeleton(char, state, random, settings, shape) {
+// Fade in the recorded trace at low slider settings. Arc fractions let
+// curves of different sampling densities meet without skipping a stroke.
+function fadeTrace(line,guide,mix) {
+  measure(line);
+  measure(guide);
+  let j = 1;
+  for (const p of line) {
+    const d = p.length/line.at(-1).length*guide.at(-1).length;
+    while (guide[j].length<d) j++;
+    const a = guide[j-1], b = guide[j], t = (d-a.length)/(b.length-a.length);
+    p.x += (1-mix)*(a.x+t*(b.x-a.x)-p.x);
+    p.y += (1-mix)*(a.y+t*(b.y-a.y)-p.y);
+  }
+}
+
+export function skeleton(char, state, random, settings, shape, key) {
   const {mode} = settings;
-  const strokes = curves(char, random, state.amount*.78, shape?.offsets);
+  const strokes = curves(char, random, state.amount*.78, shape, settings);
   const han = /\p{Unified_Ideograph}/u.test(char);
   // Scale the skeleton, including dakuten, around a slightly lowered center.
   // The nib keeps its physical width across scripts.
@@ -80,8 +103,8 @@ export function skeleton(char, state, random, settings, shape) {
   const slant = state.tilt + (quick ? .19 : mode==='brush' ? .006 : .045);
   const width = state.size * (quick ? .84 : .95);
   const rise = (quick ? .104 : .035) + state.rise;
-  const lines = strokes.map(({key,points,tiny,accent}) => {
-    return flatten(points,(x,y) => {
+  const lines = strokes.map(({key,points,tiny,accent,guide,mix}) => {
+    const project = (x,y) => {
       if (warp) [x,y] = warp(x,y);
       if (tiny) { x = .70*x + 15; y = .70*y + 25; }
       if (accent) { x = .87*x + 1; y = .87*y + 8; }
@@ -91,9 +114,24 @@ export function skeleton(char, state, random, settings, shape) {
         x:54.5 + scale*(width*u - slant*v) + state.dx,
         y:54.5 + scale*(state.size*v - rise*u) + state.dy + 11*(1-scale),
       };
-    });
+    };
+    const line = flatten(points,project);
+    if (guide) fadeTrace(line,flatten(guide,project),mix);
+    if (state.rhythm && (key==='。' || key==='、')) {
+      const {flow,drive,lateral,vertical} = state.rhythm;
+      const s = flow*settings.structure;
+      const a = line[0], b = line.at(-1);
+      const cx = key==='。' ? 23 : (a.x+b.x)/2, cy = key==='。' ? 84 : (a.y+b.y)/2;
+      for (const p of line) {
+        const x = p.x-cx, y = p.y-cy;
+        p.x += s*((-.18+.16*lateral+.15*state.dx)*x + (.18*drive+.11*vertical)*y);
+        p.y += s*((-.22+.08*vertical-.13*drive)*y + .08*state.dx*x);
+      }
+    }
+    return line;
   });
   if (shape && lines.length) reshape(lines,shape);
+  if (han && settings.parallel) varyParallel(lines,key,settings);
   return lines.map((line,i) => {
     const {key,type='',kana,dot} = strokes[i];
     measure(line);

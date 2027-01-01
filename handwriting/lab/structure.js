@@ -2,14 +2,31 @@ import {noise, seedAt} from './rhythm.js';
 
 // Decode a fresh set of proportions from the occurrence seed. All letters
 // share the same five parameters. Kana reuse their three learned shape axes.
-export function generateStructure(char, key, {structure,variation,care}) {
+export function generateStructure(char, key, {structure,variation,care,flow=0}, rhythm) {
   if (!structure || !variation || !/[\p{L}\p{N}]/u.test(char)) return;
   const random = noise(seedAt(key,1000+char.codePointAt(0)));
   const amount = structure*variation;
   const width = .21*random(), center = .25*random(), level = .30*(1-.72*care)*random();
   const taper = .14*random(), balance = .12*random();
   const offsets = /[ぁ-ゖ]/u.test(char) ? Array.from({length:3},()=>random()*amount*1.15) : null;
-  return {width,center,level,taper,balance,amount,offsets};
+  const shape = {key,width,center,level,taper,balance,amount,offsets};
+  if (offsets && flow) {
+    shape.width *= 1-.97*flow;
+    shape.taper *= 1-.56*flow;
+    shape.balance *= 1-.56*flow;
+    shape.center *= 1-.48*flow;
+    shape.level *= 1-.48*flow;
+  } else if (rhythm) {
+    // A feature can be stable for one writer and more variable for another.
+    // Keep the center and the sides coupled so shared junctions stay joined.
+    const {drive,lateral,vertical} = rhythm;
+    shape.center += flow*(.09*lateral+.065*drive-(.22-.21*lateral)*center);
+    shape.level += flow*(.08*vertical-.044*drive-(.19-.16*vertical)*level);
+    shape.width += flow*(.075*lateral-.34*width-.048*drive);
+    shape.taper += flow*(.052*vertical-.18*taper);
+    shape.balance += flow*(.043*lateral-.21*balance);
+  }
+  return shape;
 }
 
 // Map all strokes together, including both sides of every intersection.

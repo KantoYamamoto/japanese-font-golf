@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {installKanji} from '../kanji.js';
-import {plan} from './plan.js';
+import {plan as render} from './plan.js';
+
+// Keep the historical comparison in README reproducible.
+const plan = (text,options)=>render(text,{...options,flow:0});
 
 installKanji(Uint8Array.from(readFileSync(new URL('../kanji.bin',import.meta.url))).buffer);
 const mean = xs => xs.reduce((sum,x)=>sum+x,0)/xs.length;

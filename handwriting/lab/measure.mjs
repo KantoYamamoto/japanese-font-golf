@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {installKanji} from '../kanji.js';
-import {plan} from './plan.js';
+import {plan as render} from './plan.js';
+
+// Keep the historical comparison in README reproducible.
+const plan = (text,options)=>render(text,{...options,flow:0});
 
 const bank = readFileSync(new URL('../kanji.bin', import.meta.url));
 installKanji(bank.buffer.slice(bank.byteOffset, bank.byteOffset + bank.byteLength));

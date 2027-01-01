@@ -9,7 +9,11 @@ const seed = $('#seed'), take = $('#take'), dialog = $('#detail');
 const layers = $('#overlay'), ref = $('#reference .art'), trial = $('#trial .art');
 const sampleButtons = all('[data-sample]');
 const structureSample = $('#structureSample');
-let sample = sampleButtons[0];
+const parallelSample = $('#parallelSample');
+const baseline = $('#baseline'), blind = $('#blindTest');
+const method = $('#method');
+const methodName = raw => raw ? '実筆の補間' : '画の連動';
+let sample = sampleButtons[0], autoStraight = false;
 let page, control, options, before, after, active = 0, merged = false;
 let elapsed = 0, duration = 0, frame, started;
 let ready = false;
@@ -27,7 +31,7 @@ function read() {
   const settings = {
     seed:number(seed), take:number(take), mode:$('[name=mode]:checked').value,
     columns:columns(), paired:sample===$('#pair'), slip:sample===$('#tree'),
-    showSlip:sample===$('#lapse'),
+    showSlip:sample===$('#lapse'), raw:method.value==='raw',
   };
   for (const input of all('.sliders input')) {
     settings[input.id] = Number(input.value)/100;
@@ -74,12 +78,30 @@ function tick(now) {
 function mount() {
   $('.paper').classList.toggle('merge',merged);
   layers.setAttribute('aria-pressed',String(merged));
-  const label = control ? '字形の変化 '+$('#structure').value : '試作版';
-  $('#reference h2').textContent = control ? '字形の変化 0' : '従来版';
-  $('#trial h2').textContent = label;
-  const right = control ? $('#structure').value : label;
-  $('#reference .paperHead span').textContent = merged ? '＋ '+right : control ? '試作版' : '一文字ずつ生成';
-  $('#trial .paperHead span').textContent = control ? '試作版' : 'ひと続きの運筆';
+  const flow = '筆の流れ '+$('#flow').value;
+  let upper = '前の試作版', lower = methodName(options.raw);
+  let description = '筆の流れ 0', detail = flow, short;
+  if (sample===structureSample) {
+    upper = '字形の変化 0';
+    short = $('#structure').value;
+    lower = '字形の変化 '+short;
+    description = detail = '試作版';
+  } else if (baseline.value==='straight') {
+    upper = '平行線のずれなし';
+    short = $('#parallel').value;
+    lower = '平行線のずれ '+short;
+    description = flow;
+  } else if (baseline.value==='other') {
+    upper = methodName(!options.raw);
+    description = flow;
+  } else if (!control) {
+    upper = '従来版';
+    description = '一文字ずつ生成';
+  }
+  $('#reference h2').textContent = upper;
+  $('#trial h2').textContent = lower;
+  $('#reference .paperHead span').textContent = merged ? '＋ '+(short??lower) : description;
+  $('#trial .paperHead span').textContent = detail;
   ref.replaceChildren(before.svg);
   trial.replaceChildren();
   (merged ? ref : trial).append(after.svg);
@@ -141,12 +163,46 @@ function inspect() {
   }
 }
 
+function controlFor(settings) {
+  if (sample===structureSample) return plan(editor.value,{...settings,structure:0});
+  if (baseline.value==='previous') return plan(editor.value,{...settings,flow:0});
+  if (baseline.value==='straight') return plan(editor.value,{...settings,parallel:0});
+  if (baseline.value==='other') return plan(editor.value,{...settings,raw:!settings.raw});
+  return null;
+}
+
+// Compare complete ink paths and their unmerged positions. Guide paths,
+// transparent hit boxes and the current playback position are irrelevant.
+function sameInk() {
+  const upper = control || page;
+  if (page.items.some((item,i)=>item.inkX!==(control ? upper.items[i].inkX : upper.items[i].x))) return false;
+  const a = before.svg.querySelectorAll('[data-glyph] path');
+  const b = after.svg.querySelectorAll('[data-glyph] path');
+  return a.length===b.length && [...a].every((path,i)=>path.isEqualNode(b[i]));
+}
+
+function comparisonHint() {
+  const other = baseline.value==='other', straight = baseline.value==='straight';
+  const levels = [];
+  if (!options.variation) levels.push('「揺れの強さ」');
+  if (!options.flow) levels.push('「筆の流れ」');
+  if (other && !options.structure) levels.push('「字形の変化」');
+  if (straight && !options.parallel) levels.push('「平行線のずれ」');
+  let tip = levels.length ? levels.join('と')+'を上げてください。' : '';
+  if (other && !/[ぁ-ゖ]/u.test(editor.value)) tip += '方式の違いはひらがなに出ます。例文「あの日」で比べられます。';
+  if (straight && sample!==parallelSample) tip += '「三」や「目」など、平行な画がある字で比べてください。';
+  return '二つの見本が同じです。'+(tip || '「書き直す」で別の回を試してください。');
+}
+
 function render() {
   if (!ready) return;
   playback(false);
   options = read();
+  seenTakes.add(options.take);
   page = plan(editor.value,options);
-  control = sample===structureSample ? plan(editor.value,{...options,structure:0}) : null;
+  const equal = sample===structureSample;
+  $('#comparison').hidden = equal;
+  control = controlFor(options);
   const unavailable = page.missing.length>0, blank = !page.items.length;
   $('#status').textContent = unavailable ? '未対応の文字があります（'+page.missing.join(' ')+'）。このままでは保存できません。' :
     blank ? '文字を入力すると筆跡が表示されます。' : '';
@@ -154,7 +210,8 @@ function render() {
   for (const button of sampleButtons) button.setAttribute('aria-pressed',String(sample===button));
   const hint = $('#hint');
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
-    control ? '同じ書き手の字を等間隔で比べます。「あ」「の」の輪、「木」の交点、「日」の横画に注目してみてください。' :
+    sample===parallelSample ? '「三」の横画の開きや、「目」の左右で変わる間隔を比べてください。「平行線のずれ」で大きさを変えられます。' :
+    equal ? '同じ書き手の字を等間隔で比べます。「あ」「の」の輪、「木」の交点、「日」の横画に注目してみてください。' :
     sample===$('#careSample') ? '「三」の角度と長さ、「日」の横画の間隔、「川」の書き始めを比べてください。見本を選ぶと、下の全文にもその丁寧さを使います。' :
     sample===$('#habit') ? '「書き直す」で癖を残したままもう一度書けます。書き手の番号を変えると、「木」の右払いや「き」の画の離れ方も変わります。' :
     options.showSlip ? '「日」の一画で書き損じの有無を比べられます。通常の文章では、たまに起こります。' :
@@ -165,14 +222,21 @@ function render() {
   inspect();
   if (options.showSlip && $('#probe').hidden) hint.textContent = '今の設定では書き損じが出ません。「揺れの強さ」を上げるか、書き直してみてください。';
   // The structure comparison uses equal cells to isolate the change in shape.
-  before = control ? draw(control,true,{aligned:true}) : draw(page,false);
-  const grid = options.tuck && !control ? 'ruled' : true;
-  after = draw(page,true,{grid:!merged && grid,aligned:merged || !!control});
+  const aligned = equal || merged;
+  const grid = options.tuck && !aligned ? 'ruled' : true;
+  before = control ? draw(control,true,{aligned,grid}) : draw(page,false);
+  after = draw(page,true,{grid:!merged && grid,aligned});
   mount();
   duration = Math.max(before.end,after.end);
   seek(duration);
   for (const node of [play,level,layers,$('#again'),$('#zoom')]) node.disabled = blank;
   $('#save').disabled = blank || unavailable;
+  const identical = !equal && !blank && !unavailable && sameInk();
+  $('#blind').disabled = blank || unavailable || identical;
+  if (identical) {
+    hint.hidden = false;
+    hint.textContent = comparisonHint();
+  }
   if (dialog.open) enlarge(active);
 }
 
@@ -195,13 +259,65 @@ function enlarge(index) {
   if (!dialog.open) dialog.showModal();
 }
 
+// Keep the history after closing the dialog, including labeled takes from
+// the main page. Start over only after using the full range of take numbers.
+const seenTakes = new Set();
+function compareBlind() {
+  playback(false);
+  const max = Number(take.max);
+  if (seenTakes.size>=max) seenTakes.clear();
+  let testTake = options.take;
+  do { testTake = testTake%max+1; } while (seenTakes.has(testTake));
+  seenTakes.add(testTake);
+  const settings = {...options,take:testTake};
+  const test = plan(editor.value,settings);
+  const comparison = controlFor(settings);
+  const candidates = [[$('#reference h2').textContent,comparison||test,!!comparison],
+    [$('#trial h2').textContent,test,true]];
+  if (Math.random()<.5) candidates.reverse();
+  const labels = [];
+  $('#testInfo').textContent = '書き手 '+settings.seed+'　'+testTake+' 回目　順番はランダムです。';
+  $('#choices').replaceChildren(...candidates.map(([name,source,trial],i)=>{
+    const figure = document.createElement('figure'), title = document.createElement('figcaption');
+    title.textContent = i ? 'B' : 'A';
+    labels.push([title,name]);
+    figure.append(title,draw(source,trial,{interactive:false,grid:'ruled'}).svg);
+    return figure;
+  }));
+  const [a,b] = all('#choices svg');
+  if (a.isEqualNode(b)) {
+    blind.close();
+    $('#hint').hidden = false;
+    $('#hint').textContent = 'この回は二つの見本が同じになりました。もう一度「'+$('#blind').textContent+'」を押すと次の回を試せます。';
+    return;
+  }
+  const reveal = $('#reveal');
+  reveal.disabled = false;
+  reveal.onclick = () => {
+    for (const [title,name] of labels) title.textContent += '　'+name;
+    reveal.disabled = true;
+  };
+  if (!blind.open) blind.showModal();
+  blind.scrollTop = 0;
+}
+
+function selectSample(button) {
+  if (autoStraight) baseline.value = 'previous';
+  sample = button;
+  autoStraight = !!button && button===parallelSample;
+  if (autoStraight) baseline.value = 'straight';
+}
+
 function listen() {
+  baseline.onchange = () => {autoStraight = false; render();};
+  $('#blind').onclick = $('#another').onclick = compareBlind;
+  $('#closeTest').onclick = () => blind.close();
   const nextTake = () => {take.value = number(take)%9999+1;};
   editor.addEventListener('input',event=>{
     // Starting a fresh sheet after erasing a handwritten draft is another
     // take. Appending text, IME previews and playback keep their seeds.
     if (!sample && !event.isComposing && !editor.value && page?.items.length) nextTake();
-    sample = null;
+    selectSample(null);
     if (!event.isComposing) render();
   });
   editor.addEventListener('compositionend',render);
@@ -210,7 +326,7 @@ function listen() {
     render();
   };
   for (const button of sampleButtons) button.onclick = () => {
-    sample = button;
+    selectSample(button);
     editor.value = button.dataset.sample;
     render();
   };
@@ -226,6 +342,9 @@ function listen() {
   }
   $('aside').oninput = render;
   $('#reset').onclick = () => {
+    method.value = 'joint';
+    baseline.value = 'previous';
+    selectSample(sample);
     for (const input of all('aside input,#seed,#take')) {
       if (input.type==='radio' || input.type==='checkbox') input.checked = input.defaultChecked;
       else input.value = input.defaultValue;
@@ -233,7 +352,7 @@ function listen() {
     merged = false;
     render();
   };
-  $('#save').onclick = () => download(page,options,!!control);
+  $('#save').onclick = () => download(page,options,sample===structureSample);
   play.onclick = () => playback(!frame);
   level.oninput = () => { playback(false); seek(level.value*duration/1000); };
   layers.onclick = () => {
