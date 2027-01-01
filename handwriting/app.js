@@ -46,8 +46,12 @@ function readText() {
   }
 }
 
+function currentStyle() {
+  return document.querySelector('input[name="style"]:checked').value;
+}
+
 function brush() {
-  const values = {};
+  const values = {style: currentStyle()};
   for (const slider of sliders) {
     const label = slider.value + '%';
     document.querySelector('output[for="' + slider.id + '"]').textContent = label;
@@ -181,7 +185,9 @@ function save() {
   stop();
   const copy = sheet.cloneNode(true);
   const meta = svg('desc',{});
-  meta.textContent = 'ゆらぎかな · Strokes adapted from KanjiVG © Ulrich Apel, https://kanjivg.tagaini.net/ · Modified geometry and pen pressure · CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/';
+  meta.textContent = currentStyle() === 'hand'
+    ? 'ゆらぎかな · Statistical shape model trained on Handwritten Stroke LOD © Wataru Naotsuka and contributors, https://strokelod.watneru.com/export · Modified geometry and pen pressure · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/'
+    : 'ゆらぎかな · Strokes adapted from KanjiVG © Ulrich Apel, https://kanjivg.tagaini.net/ · Modified geometry and pen pressure · CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/';
   copy.prepend(meta);
   const data = new XMLSerializer().serializeToString(copy);
   const a = document.createElement('a');
@@ -204,6 +210,7 @@ for (const [name,value] of inks) {
 color(ink);
 input.addEventListener('input', readText);
 for (const slider of sliders) slider.oninput = render;
+for (const option of document.querySelectorAll('input[name="style"]')) option.onchange = render;
 $('rewrite').onclick = () => {
   for (const letter of letters) letter.seed = randomSeed();
   render();
@@ -221,6 +228,7 @@ $('example').onclick = () => {
 };
 $('defaults').onclick = () => {
   for (const slider of sliders) slider.value = slider.defaultValue;
+  document.querySelector('input[value="hand"]').checked = true;
   color(inks[0][1]);
   customSize = null;
   render();
@@ -245,7 +253,7 @@ $('guide').onclick = event => {
 const logo = $('brand');
 logo.replaceChildren();
 Array.from('ゆらぎかな').forEach((c,i) => addLetter(logo,c,128+i*900,'translate('+(109*i)+' 0)',
-  {care:.65,pressure:.93,variation:.42}));
+  {care:.65,pressure:.93,variation:.42,style:'guide'}));
 const comparison = svg('svg',{viewBox:'0 0 436 109',fill:ink});
 for (let i = 0; i < 4; i++) addLetter(comparison,'あ',136+i*1657,'translate('+i*109+' 0)',
   {care:.35,pressure:.45,variation:.96});
