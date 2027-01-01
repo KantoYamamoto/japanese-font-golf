@@ -41,6 +41,7 @@
       </div>
       <div class="samples" aria-label="例文を選ぶ">
         <span>例文</span><button data-sample="あの日、見上げた空。&#10;あの木の下で、また。" id="flowSample">あの日</button>
+        <button data-sample="あの空を見ている。" id="writerSample">同じ文</button>
         <button data-sample="れれるるれれるる" id="gestureSample">れ・る</button>
         <button data-sample="三三三　目目目&#10;日田川　二王書" id="parallelSample">平行線</button>
         <button data-sample="春の風、花がゆれる。">春の風</button>
@@ -67,6 +68,7 @@
     <div id="comparison">
       <label>上段の見本 <select id="baseline">
         <option value="previous">前の試作版</option>
+        <option value="prior">字形・筆圧の調整前</option>
         <option value="stroke">一画ずつ伸縮</option>
         <option value="uniform">字ごとの調整なし</option>
         <option value="reach">長さのずれ 0</option>
@@ -97,6 +99,7 @@
       </div>
     </section>
     <section id="gestureStudy" hidden></section>
+    <section id="writerStudy" hidden aria-label="同じ文から抜き出した「あ」「て」「い」"></section>
     <section id="probe" hidden></section>
     <div class="identity">
       <label for="seed">書き手</label><input id="seed" type="number" min="1" max="999999" value="314" aria-label="書き手の番号（乱数シード）">
@@ -133,6 +136,7 @@
         <label><input type="checkbox" id="habits" checked>書き手の癖</label>
         <label><input type="checkbox" id="learnedAim" checked>字ごとの揺れ方</label>
         <label><input type="checkbox" id="gestures" checked>区間ごとの運筆</label>
+        <label><input type="checkbox" id="coordination" checked>画の組み合わせを補正</label>
         <label><input type="checkbox" id="mistakes" checked>小さな書き損じ</label>
       </div>
       <div class="sliders">
@@ -143,6 +147,7 @@
       </div>
       <div id="motion">
         <label><input type="checkbox" id="pulse" checked>一画の加速と減速</label>
+        <label><input type="checkbox" id="pressureMotion" checked>実筆の筆圧変化</label>
         <label><input type="checkbox" id="air" checked>空筆</label>
         <label><input type="checkbox" id="correction" checked>書きながらの補正</label>
         <label><input type="checkbox" id="memory" checked>揺れの記憶</label>
@@ -167,6 +172,9 @@
         <dt>小さな書き損じ</dt><dd>ときどき一画の先が少しはみ出したり、手前で止まったりします。例文「書き損じ」では最初の「日」に集中して試せます。</dd>
         <dt>丁寧さ</dt><dd>低くすると、画ごとに始点、角度、長さがずれやすくなります。直線はそのままの形で向きや長さを変えます。例文「丁寧さ」で同じ書き手の100と0を比べられます。</dd>
         <dt>書き始めのずれ</dt><dd>ペンを下ろす位置のずれを調整します。直線では終点に向けて、曲線では最初の曲がりまでにずれを吸収します。短い点やほかの画とつながる場所では控えめにします。0にすると、この追加のずれだけが消えます。</dd>
+        <dt>同じ文</dt><dd>「あの空を見ている。」の字形と筆圧を調整する前後で比べます。下の拡大図は、今の回、同じ書き手の次の回、別の書き手の順です。「書き直す」で次の回に進みます。</dd>
+        <dt>画の組み合わせを補正</dt><dd>ひらがなの「画の連動」で使えます。実筆から学んだ位置関係に沿って全画をまとめて動かし、書き直しても書き手の癖を残します。「実筆の補間」では元の線の組み合わせを使います。</dd>
+        <dt>実筆の筆圧変化</dt><dd>英字を繰り返し書いた人の筆圧から、一画の途中で力が変わるパターンを取り出しました。日本語での使い方や線の太さへの換算は仮説です。「筆の流れ」が0のときは、字形と筆圧の追加調整が両方とも止まります。</dd>
         <dt>区間ごとの運筆</dt><dd>例文「れ・る」で、上段の一画全体を伸縮する書き方と比べられます。下段では、折り返しや輪の前後で長さと向きが一緒にどう変わるかを実筆から学び、一筆でつなげます。区切りと速度は線の形から推定しています。「字ごとの揺れ方」がオフのときや「筆の流れ」が0のときは無効です。</dd>
         <dt>運筆の長さのずれ</dt><dd>折れや曲がりのある画では、区間ごとの伸び縮みを調整します。直線や区切りを特定できない画では、一画全体に効きます。50が標準です。0でも字形や始点の変化による長さの差は残ります。例文「書き始め」で上段の見本を「長さのずれ 0」にすると、終点を拡大して比べられます。</dd>
         <dt>字ごとの揺れ方</dt><dd>ひらがなは字と画ごとに、書き始めの位置と一画の長さが一緒にどう変わるかを実筆から学びました。漢字は実筆とお手本の差をもとに、似た形の画から変化の大きさを推定します。「筆の流れ」が0のときは無効です。上段の見本を「字ごとの調整なし」にすると効果を比べられます。</dd>
@@ -181,7 +189,9 @@
     <details>
       <summary>筆跡データとライセンス</summary>
       <p>ひらがな46字462例の骨格と、うち45字458例から求めた画の位置ごとのばらつきを使用。漢字は2,256字2,282例から学んだ変形を共有しています。</p>
-      <p>同じ人が文章を書いたときの変化や筆圧、ペンの移動時間はこの資料からは分かりません。書き手の癖や運動は、仮説をもとに計算しています。</p>
+      <p>日本語の単字データでは筆者を区別できません。書き手ごとに固定する癖と一回ごとに変える部分の配分、運動時間は設計上の仮説です。</p>
+      <p>Ben Williams, <a href="https://doi.org/10.24432/C58G7V">Character Trajectories</a>（2006、UCI、
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）の英字の筆圧差分を加工し、筆圧の変化に使用。</p>
       <p><a href="https://strokelod.watneru.com/export">Handwritten Stroke LOD</a> © 直塚 亘・投稿者、
         <a href="https://github.com/hiroyuki-komatsu/tomoe_data/">tomoe_data</a> by Hiroyuki Komatsu
         （<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）の座標を整理し、統計処理と軌跡の補間に使用。</p>

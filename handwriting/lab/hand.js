@@ -97,6 +97,7 @@ export function execute(items, settings) {
       follow(line,{
         pressure:state.pressure, tempo:state.tempo, phase:Math.PI*random(),
         variation:state.amount, inertia, elasticity,
+        pressureMotion:settings.pressureMotion ? state.rhythm?.flow ?? 0 : 0,
       });
       const gap = (last ? 142 : 62)/(state.ease*state.tempo);
       line.wait = (path ? path.ms : gap) + (last ? item.rest : 0);

@@ -111,7 +111,9 @@ def main():
     print('窓の両端より画の幅または高さの2%以上突出する極値を使用。平坦な頂点は弧長の中央を採用。')
     print('離れた同率の極値や不明瞭な折返しがある例は区間集計から除外。末尾交差は最後の30%内の線分内部の交差。')
     print('reach の効果は同じ書き手の 0 と 1 で各区間の割合が変わった絶対値の平均（ポイント）。')
-    runs = {(g, r): render({'gestures': g, 'reach': r}, text='れる') for g in (False, True) for r in (0, .5, 1)}
+    previous = {'coordination': False, 'pressureMotion': False}
+    runs = {(g, r): render({**previous, 'gestures': g, 'reach': r}, text='れる')
+            for g in (False, True) for r in (0, .5, 1)}
     for c in 'れる':
         print(c, '第2画' if c == 'れ' else '第1画', '始点 → 右端(0–20%) → 左端(20–50%) →',
               '山の頂点(50–85%) → 終点' if c == 'れ' else '右端(50–78%) → 輪の左端(78–100%) → 終点')

@@ -111,7 +111,7 @@ def calibrate(data):
     center,target = statistics(real)
     factors = []
     for raw in [False,True]:
-        _,baseline = statistics(render({'raw':raw,'learnedAim':False}))
+        _,baseline = statistics(render({'raw':raw,'learnedAim':False,'coordination':False,'pressureMotion':False}))
         factors.append((target/baseline-1).clip(-.40,.40))
     # Signed x and y, unsigned chord, then four signed percentages.
     packed = np.rint(np.column_stack([center*2, np.hstack(factors)*100]))
@@ -125,7 +125,8 @@ def evaluate(data):
     _,target = statistics(real)
     for raw in [False,True]:
         for learned in [False,True]:
-            _,spread = statistics(render({'raw':raw,'learnedAim':learned,'gestures':False},first=65))
+            _,spread = statistics(render({'raw':raw,'learnedAim':learned,'gestures':False,
+                                          'coordination':False,'pressureMotion':False},first=65))
             print('raw',raw,'learned',learned,'mean absolute spread errors, start and chord',
                   np.abs(spread-target).mean(axis=0).round(4))
 

@@ -8,6 +8,7 @@ import {variationFor} from './variations.js';
 import {blendTraces} from './trace-blend.js';
 import {varyParallel} from './parallel.js';
 import {balanceKana} from './stroke-profile.js';
+import {coordinateKana} from './coordination.js';
 
 const small = 'ぁぃぅぇぉゃゅょっゎ';
 const marks = {
@@ -132,7 +133,10 @@ export function skeleton(char, state, random, settings, shape, key) {
     return line;
   });
   if (shape && lines.length) reshape(lines,shape);
-  if (strokes[0]?.kana) balanceKana(strokes[0].key,lines,settings);
+  if (strokes[0]?.kana) {
+    balanceKana(strokes[0].key,lines,settings);
+    coordinateKana(strokes[0].key,lines,settings);
+  }
   if (han && settings.parallel) varyParallel(lines,key,settings);
   return lines.map((line,i) => {
     const {key,type='',kana,dot} = strokes[i];

@@ -7,7 +7,8 @@ import {plan} from './plan.js';
 installKanji(Uint8Array.from(readFileSync(new URL('../kanji.bin',import.meta.url))).buffer);
 const text = 'あの日、木の下で見た空。';
 const variants = [
-  ['前の試作',{flow:0}],['画の連動',{}],['実筆の補間',{raw:true}],
+  ['筆の流れ0',{flow:0}],['字形・筆圧の調整前',{coordination:false,pressureMotion:false}],
+  ['画の連動',{}],['実筆の補間',{raw:true}],
 ];
 const times = variants.map(()=>[]);
 const batch = 48;

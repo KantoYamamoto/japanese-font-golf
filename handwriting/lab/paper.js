@@ -73,7 +73,8 @@ const source = [
   'KanjiVG © 2009–2013 Ulrich Apel https://kanjivg.tagaini.net/ CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',
   'Handwritten Stroke LOD © 直塚 亘・投稿者 https://strokelod.watneru.com/export',
   'tomoe_data by Hiroyuki Komatsu https://github.com/hiroyuki-komatsu/tomoe_data/',
-  'Both handwriting datasets CC BY 4.0 https://creativecommons.org/licenses/by/4.0/',
+  'Grip modulation adapted from Ben Williams, Character Trajectories (2006), UCI, https://doi.org/10.24432/C58G7V',
+  'Handwriting datasets CC BY 4.0 https://creativecommons.org/licenses/by/4.0/',
   'Adapted glyphs CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',
 ].join('\n');
 

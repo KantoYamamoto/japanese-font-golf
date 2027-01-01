@@ -1,5 +1,6 @@
-// Design parameters in the 109-unit drawing space and milliseconds.
-// These are hypotheses about movement, not measured pen dynamics.
+import {gripChange} from './pressure.js';
+
+// Movement timings in the 109-unit drawing space are design parameters.
 
 // Invert the cumulative distance of a truncated lognormal speed pulse.
 // A short uniform component keeps the inverse finite at the two contacts.
@@ -108,7 +109,7 @@ function track(line, care) {
   }
 }
 
-function press(line, pressure, phase, variation, elasticity) {
+function press(line, pressure, phase, variation, elasticity, pressureMotion) {
   const brush = line.mode === 'brush';
   const total = line.at(-1).length;
   const lift = line.ending === 'はね' || line.ending?.endsWith('払い');
@@ -116,7 +117,9 @@ function press(line, pressure, phase, variation, elasticity) {
   for (const [i,p] of line.entries()) {
     // Grip is a separate command along the planned stroke, independent of speed.
     const t = p.length / (total || 1);
-    const grip = 1 + variation*(.11*Math.sin(phase + 4*t) + .04*Math.cos(phase + 9*t));
+    const prior = .11*Math.sin(phase + 4*t) + .04*Math.cos(phase + 9*t);
+    const change = pressureMotion ? prior+pressureMotion*(gripChange(t,phase)-prior) : prior;
+    const grip = 1 + variation*change;
     const load = Math.max(.01, p.r * pressure * grip);
     const dt = i ? p.time - line[i-1].time : 0;
     if (elasticity && dt > 0) {
@@ -138,11 +141,11 @@ function press(line, pressure, phase, variation, elasticity) {
 
 // Mutate one traced stroke. The caller controls the gaps between strokes.
 export function follow(line, {
-  pressure=1, tempo=1, phase=0, variation=0, care=.56, inertia=true, elasticity=true,
+  pressure=1, tempo=1, phase=0, variation=0, care=.56, inertia=true, elasticity=true, pressureMotion=0,
 }={}) {
   if (!line.length) return;
   if (!(tempo > 0 && Number.isFinite(tempo))) throw RangeError('Invalid tempo');
   for (const p of line) p.time /= tempo;
   if (inertia) track(line, care);
-  press(line, pressure, phase, variation, elasticity);
+  press(line, pressure, phase, variation, elasticity, pressureMotion);
 }

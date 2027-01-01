@@ -12,6 +12,7 @@ const sampleButtons = all('[data-sample]');
 const structureSample = $('#structureSample');
 const parallelSample = $('#parallelSample');
 const gestureSample = $('#gestureSample');
+const writerSample = $('#writerSample');
 const baseline = $('#baseline'), blind = $('#blindTest');
 const method = $('#method');
 const methodName = raw => raw ? '実筆の補間' : '画の連動';
@@ -88,6 +89,10 @@ function mount() {
     short = $('#structure').value;
     lower = '字形の変化 '+short;
     description = detail = '試作版';
+  } else if (baseline.value==='prior') {
+    upper = '調整前';
+    lower = '調整後';
+    description = detail = methodName(options.raw);
   } else if (baseline.value==='stroke') {
     upper = '一画ずつ伸縮';
     lower = page.items.some(item=>item.lines.some(line=>line.cuts)) ? '区間ごとに伸縮' : upper;
@@ -122,7 +127,35 @@ function mount() {
   (merged ? ref : trial).append(after.svg);
 }
 
+function showWriters() {
+  const study = $('#writerStudy');
+  study.hidden = sample!==writerSample;
+  if (study.hidden) return;
+  const {seed:author,take:round} = options;
+  const comparisons = [
+    [author,round], [author,round%Number(take.max)+1], [author%Number(seed.max)+1,round],
+  ];
+  const title = document.createElement('h2');
+  title.textContent = '同じ文の「あ」「て」「い」';
+  study.replaceChildren(title);
+  for (const [i,[id,n]] of comparisons.entries()) {
+    const source = i ? plan(editor.value,{...options,seed:id,take:n}) : page;
+    const items = source.items.filter(item=>'あてい'.includes(item.char))
+      .map((item,index)=>({...item,row:0,x:index*109}));
+    const figure = document.createElement('figure');
+    const label = document.createElement('figcaption');
+    const count = document.createElement('span');
+    count.textContent = n+'回目';
+    label.append('書き手 '+id,count);
+    const {svg} = draw({items,columns:3,rows:1},true,{interactive:false,aligned:true});
+    svg.setAttribute('aria-label','あ、て、い');
+    figure.append(label,svg);
+    study.append(figure);
+  }
+}
+
 function inspect() {
+  showWriters();
   const motion = $('#gestureStudy');
   if (sample===gestureSample) showGestures(motion,page);
   else motion.hidden = true;
@@ -193,6 +226,7 @@ function inspect() {
 
 function controlFor(settings) {
   if (sample===structureSample) return plan(editor.value,{...settings,structure:0});
+  if (baseline.value==='prior') return plan(editor.value,{...settings,coordination:false,pressureMotion:false});
   if (baseline.value==='previous') return plan(editor.value,{...settings,flow:0});
   if (baseline.value==='stroke') return plan(editor.value,{...settings,gestures:false});
   if (baseline.value==='reach') return plan(editor.value,{...settings,reach:0});
@@ -221,6 +255,9 @@ function comparisonHint() {
   if (other && !options.structure) levels.push('「字形の変化」');
   if (straight && !options.parallel) levels.push('「平行線のずれ」');
   let tip = levels.length ? levels.join('と')+'を上げてください。' : '';
+  if (baseline.value==='prior' && !tip) {
+    tip = '「実筆の筆圧変化」をオンにするか、「画の連動」で「画の組み合わせを補正」をオンにしてひらがなを比べてください。';
+  }
   if (baseline.value==='stroke') {
     if (!options.learnedAim) tip += '「字ごとの揺れ方」をオンにしてください。';
     if (!options.gestures) tip += '「区間ごとの運筆」をオンにしてください。';
@@ -251,6 +288,8 @@ function render() {
   for (const button of sampleButtons) button.setAttribute('aria-pressed',String(sample===button));
   const hint = $('#hint');
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
+    sample===writerSample ? '下の拡大図で、同じ書き手の次の回と、別の書き手を比べてください。「あ」の縦画の傾きや「い」の左右の長さが手がかりです。' :
+    !equal && baseline.value==='prior' ? '上段は「画の組み合わせを補正」と「実筆の筆圧変化」をオフにしています。下段の設定を切り替えると効果を個別に比べられます。' :
     sample===$('#starts') && baseline.value==='reach' ? '「三」の各画で、十字はずれ0の終点、赤い点は今の終点です。数字はずれ0と比べた始点から終点までの直線距離の変化です。' :
     !equal && baseline.value==='uniform' ? '下段では、字や画に合わせて書き始めの位置と一画の長さの揺れ方を変えます。「重ねる」で差を比べてください。' :
     !equal && baseline.value==='reach' ? '上段は「運筆の長さのずれ」を0に固定しています。「重ねる」で線の長さを比べてください。' :
@@ -349,8 +388,8 @@ function compareBlind() {
 function selectSample(button) {
   if (autoBaseline) baseline.value = 'previous';
   sample = button;
-  autoBaseline = button===parallelSample || button===gestureSample;
-  if (autoBaseline) baseline.value = button===parallelSample ? 'straight' : 'stroke';
+  autoBaseline = button===parallelSample || button===gestureSample || button===writerSample;
+  if (autoBaseline) baseline.value = button===parallelSample ? 'straight' : button===gestureSample ? 'stroke' : 'prior';
 }
 
 function listen() {

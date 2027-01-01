@@ -26,7 +26,10 @@ export function variationFor(char,shape,settings) {
   const a = pos+stride*anchor, b = pos+stride*other;
   const f = settings.flow, s = shape.amount*f*(1.57-.24*f);
   const mix = .14*random();
-  const u = s*(.83+mix), v = s*(.97-mix);
+  // Give the persistent observation a larger share than the changing one
+  // without adding an extra source of noise or changing the chosen pair.
+  const bias = fixed && settings.coordination ? .24*Math.min(1,f/.75) : 0;
+  const u = s*(.83+mix+bias), v = s*(.97-mix-bias);
   const offsets = shape.offsets.map((x,j)=>x*(1-.84*f)+(u*bytes[a+j]+v*bytes[b+j])/32);
   const residual = (stroke,points)=>{
     const first = bytes[a+3+stroke]*2*knots, second = bytes[b+3+stroke]*2*knots;

@@ -6,6 +6,9 @@
 
 単体版の「ゆらぎかな.html」をブラウザで開きます。入力と描画はブラウザ内で完結します。
 
+- **同じ文** を選ぶと、「あの空を見ている。」を同じ書き手、同じ回で調整前と調整後に分けて表示します。下の拡大図では「あ」「て」「い」を抜き出し、同じ人の次の回と別の人の字を並べます。「書き直す」を押すと、次の回の字が先頭に移ります。入力した文でも上段を「字形・筆圧の調整前」にすると比較できます。
+- **画の組み合わせを補正** は、ひらがなの「画の連動」で使います。一字の各画でどの部分が一緒に動くかを実筆から学び、書き手ごとに共通する形を多めに残します。「実筆の補間」では、元の線の組み合わせをそのまま使います。
+- **実筆の筆圧変化** は、一人が英字を繰り返し書いたときの筆圧の変化を一画の途中に反映します。オフにすると従来の周期的な変化に戻ります。日本語の書き手への適用は試験的です。字形と筆圧の両方をオフにすると「字形・筆圧の調整前」と一致します。
 - **字ごとの揺れ方** をオンにすると、ひらがなは字と画ごとの実筆の傾向、漢字は画の形や位置から推定した傾向に合わせます。上段の見本を「字ごとの調整なし」にして「あかあか」「三木三木」などを書き、上下を比べてください。初期設定ではオンです。「筆の流れ」が0のときは反映されません。
 - **れ・る** では、上段が一画全体を伸縮する従来の方法、下段が「区間ごとの運筆」です。「れ」の2画目は5区間、「る」は6区間に分け、一筆で書きます。色分けした図の線か番号を選ぶと区間の長さが分かります。選んだまま「書き直す」と、同じ区間を追えます。ほかの文でも上段を「一画ずつ伸縮」にすると比較できます。
 - **運筆の長さのずれ** は区間の長さと、それに伴う向きの変化を調整します。「字ごとの揺れ方」と「区間ごとの運筆」が両方オンのときに使えます。直線や区切りを特定できない画、設定をオフにした場合は一画全体を伸縮します。50が標準です。0でも字形や着筆位置による長さの違いは残ります。例文「書き始め」で上段を「長さのずれ 0」にすると、「三」の各画の終点と距離の変化率を確認できます。
@@ -168,14 +171,25 @@ python3 handwriting/lab/fit_aim.py .preview/handwriting-data
 python3 handwriting/lab/fit_aim.py .preview/handwriting-data --evaluate
 python3 handwriting/lab/fit_gestures.py .preview/handwriting-data
 python3 handwriting/lab/gesture_metrics.py .preview/handwriting-data
+python3 handwriting/lab/fit_coordination.py .preview/handwriting-data
+python3 handwriting/lab/coordination_metrics.py .preview/handwriting-data --repeats
 python3 handwriting/lab/compare_kana.py .preview/handwriting-data
 curl -fL https://raw.githubusercontent.com/hiroyuki-komatsu/tomoe_data/main/all.tdic -o .preview/all.tdic
 python3 handwriting/lab/fit_kanji_aim.py .preview/all.tdic
 python3 handwriting/lab/fit_kanji_gestures.py .preview/all.tdic
+python3 handwriting/lab/tomoe_pairs.py .preview/all.tdic
 python3 handwriting/lab/parallel_real.py .preview/all.tdic .preview/handwriting-data
+~~~
+
+筆圧の係数を作り直す場合だけ、NumPyに加えてSciPyが必要です。通常の試し書きには学習済みの係数を使います。筆圧の元データや評価用の手書きメモ画像は単体版とソースに含めていません。
+
+~~~sh
+curl -fL 'https://archive.ics.uci.edu/static/public/175/character+trajectories.zip' -o .preview/uci-character-trajectories.zip
+python3 handwriting/lab/fit_pressure.py .preview/uci-character-trajectories.zip
 ~~~
 
 ## 出典
 
+- Ben Williams (2006), [Character Trajectories](https://doi.org/10.24432/C58G7V), UCI Machine Learning Repository（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。加工済みの筆圧差分を積算し、変動のパターンを推定して量子化しました。
 - [Handwritten Stroke LOD](https://strokelod.watneru.com/export) © 直塚 亘・投稿者、[tomoe_data](https://github.com/hiroyuki-komatsu/tomoe_data/) by Hiroyuki Komatsu（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。筆跡の座標を整列、統計処理しました。
 - [KanjiVG](https://kanjivg.tagaini.net/) © 2009–2013 Ulrich Apel（[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)）。筆順と軌跡を圧縮、変形し輪郭化しました。改変した筆跡と保存した字形は同じライセンスで利用できます。
