@@ -4,6 +4,7 @@ import {correct} from './correction.js';
 import {anticipate, flight} from './flight.js';
 import {measure} from './skeleton.js';
 import {noise, seedAt} from './rhythm.js';
+import {allowSlip} from './slips.js';
 
 function spread(t) {
   const k = Math.min(3,Math.floor(4*t));
@@ -128,7 +129,7 @@ export function execute(items, settings) {
       if (arrival) anticipate(line, arrival, strength, true);
       const last = k===targets.length-1;
       const dest = last ? (connects && next.targets[0]) : targets[k+1];
-      const path = air && dest && flight(line, dest, last ? advance : 0, state.tempo);
+      const path = air && dest && flight(line, dest, last ? next.inkX-item.inkX : 0, state.tempo);
       if (path) anticipate(line, path.out, strength, false);
       if (correction) correct(targets,lines,k,care);
       placeTip(line,targets,k,seed,strength*settings.landing);
@@ -141,6 +142,9 @@ export function execute(items, settings) {
       const gap = (last ? 142 : 62)/(state.ease*state.tempo);
       line.wait = (path ? path.ms : gap) + (last ? item.rest : 0);
       arrival = path?.into;
+    }
+    if (settings.mistakes && (!settings.showSlip || i===0)) {
+      item.mistake = allowSlip(item,settings);
     }
     fit(lines,advance,mode==='brush');
     delete item.targets;

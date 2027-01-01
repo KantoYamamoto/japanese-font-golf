@@ -191,3 +191,17 @@ for (const [mode,name] of Object.entries(modes)) {
   assert.ok(median(bars)>median(dots) && median(dots)>0);
   console.log('| '+name+' | ずれ 0 と 60 | '+median(bars).toFixed(3)+' | '+median(dots).toFixed(3)+' |');
 }
+
+const passage = '春の風、花がゆれる。今日の空は、本当に青い。日曜日は公園で走る。';
+console.log('\n| 書き方 | 書き損じのある字 | 合計（句読点込み） | 割合 |');
+console.log('| --- | ---: | ---: | ---: |');
+for (const [mode,name] of Object.entries(modes)) {
+  let slips=0, total=0;
+  for (const seed of seeds) {
+    const page=plan(passage,{seed,mode,columns:10});
+    assert.deepEqual(page.missing,[]);
+    slips += page.items.filter(item=>item.mistake).length;
+    total += page.items.length;
+  }
+  console.log('| '+name+' | '+slips+' | '+total+' | '+(100*slips/total).toFixed(1)+'% |');
+}

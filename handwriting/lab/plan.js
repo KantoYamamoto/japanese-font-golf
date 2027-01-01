@@ -2,10 +2,13 @@ import {supported, write} from '../pen.js';
 import {noise, seedAt, writer} from './rhythm.js';
 import {skeleton} from './skeleton.js';
 import {execute} from './hand.js';
+import {placeLetters} from './spacing.js';
+import {personalize} from './habits.js';
 
 export const defaults = {
   seed:314, take:1, mode:'pen', care:.58, pressure:.46, variation:.86,
   landing:.60, memory:true, air:true, correction:true, inertia:true, elasticity:true,
+  proportions:true, tuck:true, habits:true, mistakes:true, showSlip:false,
   columns:12, paired:false, slip:false,
 };
 
@@ -54,12 +57,15 @@ export function plan(text, options={}) {
       x += advance;
       continue;
     }
+    if (settings.habits) personalize(char,targets,settings);
     const old = write(char,key,settings);
     const rest = '、,'.includes(char) ? 178 : punctuation(char) ? 325 : 0;
     items.push({char,index,x,row,advance,seed:key,state,targets,old,rest});
     if (rest) author.breathe(rest>200 ? .08 : .32);
     x += advance;
   }
+  placeLetters(items,settings,'targets');
   execute(items,settings);
+  placeLetters(items,settings,'lines');
   return {items,rows:row+1,columns,missing:[...missing]};
 }

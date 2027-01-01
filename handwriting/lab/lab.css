@@ -15,7 +15,7 @@
 body,h1,h2,p {margin:0}
 [hidden] {display:none!important}
 button,textarea,select,input {font:inherit;color:inherit;margin:0;min-width:0}
-button,select,.modes label,#effects label,input {cursor:pointer}
+button,select,.modes label,:is(#effects,#motion) label,input {cursor:pointer}
 button,select {display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:0;white-space:nowrap;font-weight:550}
 button svg,.modes svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 button:disabled {opacity:.45;cursor:default}
@@ -86,19 +86,19 @@ aside section {padding:21px 23px 22px}
 .modes label:has(:checked) {background:#eff4f8;color:var(--blue);border-color:var(--blue);box-shadow:inset 0 0 0 .5px var(--blue)}
 .modes input {opacity:0;width:1px;height:1px;position:absolute}
 .sliders {display:grid;gap:17px}
-h2+.sliders {margin-top:15px}
+#effects+.sliders {border-top:1px solid var(--rule);margin-top:12px;padding-top:17px}
 .sliders label {display:grid;grid-template-columns:1fr auto;align-items:center;font-weight:550;font-size:13px;gap:4px}
 output {font:600 13px/1.4 ui-monospace,monospace;color:var(--blue)}
 input[type=range] {width:100%;grid-column:1/-1;appearance:none;background:linear-gradient(to right,var(--blue) var(--pct),#dfe4e6 var(--pct)) no-repeat center/100% 3px;height:22px}
 input[type=range]::-webkit-slider-thumb {appearance:none;border:2px solid var(--blue);background:white;border-radius:50%;height:15px;width:15px;box-shadow:0 1px 2px #31445722}
 input[type=range]::-moz-range-thumb {background:white;border:2px solid var(--blue);border-radius:50%;height:12px;width:12px}
 input[type=range]::-moz-range-track {background:transparent}
-#effects {display:grid;margin-top:12px}
-#effects label {display:flex;justify-content:space-between;align-items:center;min-height:39px;font-size:13px}
-#effects input {appearance:none;order:1;background:#a2a9ad;width:35px;height:20px;padding:3px;border-radius:20px}
-#effects input::before {content:"";width:14px;height:14px;display:block;background:#fff;border-radius:50%}
-#effects input:checked {background:var(--blue)}
-#effects input:checked::before {transform:translateX(15px)}
+:is(#effects,#motion) {display:grid;margin-top:12px}
+:is(#effects,#motion) label {display:flex;justify-content:space-between;align-items:center;min-height:35px;font-size:13px}
+:is(#effects,#motion) input {appearance:none;order:1;background:#a2a9ad;width:35px;height:20px;padding:3px;border-radius:20px}
+:is(#effects,#motion) input::before {content:"";width:14px;height:14px;display:block;background:#fff;border-radius:50%}
+:is(#effects,#motion) input:checked {background:var(--blue)}
+:is(#effects,#motion) input:checked::before {transform:translateX(15px)}
 footer {grid-column:1/-1;border-top:1px solid var(--rule);color:var(--muted);font-size:13px;line-height:1.9;padding-top:9px}
 summary {cursor:pointer;padding:7px 0;font-weight:550}
 details p,dl {max-width:62em;margin:6px 14px}
@@ -127,7 +127,7 @@ dialog::backdrop {background:#151e2b70}
   .brand span {display:none}
   .modes {margin-bottom:15px}
   .sliders {gap:9px}
-  #effects label {min-height:46px}
+  :is(#effects,#motion) label {min-height:46px}
 }
 @media(max-width:570px) {
   .wrap {width:92%}
@@ -156,7 +156,7 @@ dialog::backdrop {background:#151e2b70}
   .fine {font-size:11px}
   aside {display:block}
   aside section+section {border-top:1px solid var(--rule);border-left:0}
-  #effects label {min-height:41px}
+  :is(#effects,#motion) label {min-height:41px}
   dialog {width:94%;padding:16px}
   #big {gap:10px}
 }

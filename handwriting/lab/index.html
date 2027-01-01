@@ -41,6 +41,8 @@
       </div>
       <div class="samples" aria-label="例文を選ぶ">
         <span>例文</span><button data-sample="春の風、花がゆれる。">春の風</button>
+        <button data-sample="木の下、光がきらり。" id="habit">書き手の癖</button>
+        <button data-sample="日の光と木の影。" id="lapse">書き損じ</button>
         <button data-sample="三本の線。" id="starts">書き始め</button>
         <button data-sample="あい　あの　あ。" id="pair">あい・あの・あ。</button>
         <button data-sample="木木木木木" id="tree">木の補正</button>
@@ -97,10 +99,16 @@
     </section>
     <section>
       <h2>試作版の設定</h2>
+      <div id="effects">
+        <label><input type="checkbox" id="proportions" checked>漢字とひらがなの大小</label>
+        <label><input type="checkbox" id="tuck" checked>字形に合わせて詰める</label>
+        <label><input type="checkbox" id="habits" checked>書き手の癖</label>
+        <label><input type="checkbox" id="mistakes" checked>小さな書き損じ</label>
+      </div>
       <div class="sliders">
         <label>書き始めのずれ <output for="landing">60</output><input type="range" id="landing" value="60"></label>
       </div>
-      <div id="effects">
+      <div id="motion">
         <label><input type="checkbox" id="air" checked>空筆</label>
         <label><input type="checkbox" id="correction" checked>書きながらの補正</label>
         <label><input type="checkbox" id="memory" checked>揺れの記憶</label>
@@ -113,8 +121,12 @@
     <details>
       <summary>試し方と仕組み</summary>
       <p>「書き直す」で、同じ書き手がもう一度書きます。書き手の番号を変えると、傾きや字の大きさなどの癖も変わります。番号は架空の書き手を決める乱数シードです。</p>
-      <p>「重ねる」と従来版は藍色、試作版は朱色で表示します。再生では両方を同時に書き始めます。字を選ぶと拡大できます。保存の対象は試作版の全文です。</p>
+      <p>「重ねる」では一文字ずつ位置をそろえ、従来版は藍色、試作版は朱色で表示します。再生では両方を同時に書き始めます。字を選ぶと拡大できます。保存の対象は試作版の全文です。</p>
       <dl>
+        <dt>漢字とひらがなの大小</dt><dd>漢字を少し大きく、ひらがなを小さくして、筆の太さは保ちます。</dd>
+        <dt>字形に合わせて詰める</dt><dd>隣り合う字の輪郭を高さごとに見比べ、空いている所に次の字を寄せます。空白と改行を残し、従来版と同じ位置で折り返します。</dd>
+        <dt>書き手の癖</dt><dd>「き」の画の離れ方、「の」の丸み、漢字の横画の反りや右払いの長さなどが書き手ごとに変わります。同じ番号で書き直すと癖が残ります。</dd>
+        <dt>小さな書き損じ</dt><dd>ときどき一画の先が少しはみ出したり、手前で止まったりします。例文「書き損じ」では最初の「日」に集中して試せます。</dd>
         <dt>書き始めのずれ</dt><dd>一画ごとにペンを下ろす位置を少し変え、最初のうちに元の軌道に戻します。短い点やほかの画とつながる場所では控えめにします。0にすると、この追加のずれだけが消えます。</dd>
         <dt>空筆</dt><dd>紙を離れたペンの移動を計算し、前の画の終わりと次の画の入りを変えます。</dd>
         <dt>書きながらの補正</dt><dd>先に書いた画のずれに合わせ、後の画が交わる位置を調整します。</dd>

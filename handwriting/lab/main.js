@@ -26,13 +26,14 @@ function read() {
   const settings = {
     seed:number(seed), take:number(take), mode:$('[name=mode]:checked').value,
     columns:columns(), paired:sample===$('#pair'), slip:sample===$('#tree'),
+    showSlip:sample===$('#lapse'),
   };
   for (const input of all('.sliders input')) {
     settings[input.id] = Number(input.value)/100;
     input.previousElementSibling.value = input.value;
     fill(input);
   }
-  for (const input of all('#effects input')) settings[input.id] = input.checked;
+  for (const input of all('aside input[type=checkbox]')) settings[input.id] = input.checked;
   return settings;
 }
 
@@ -79,8 +80,24 @@ function mount() {
 
 function inspect() {
   const probe = $('#probe');
-  probe.hidden = !options.paired && !options.slip && sample!==$('#starts');
-  if (sample===$('#starts')) {
+  probe.hidden = false;
+  if (sample===$('#habit')) {
+    const pair = ['癖なし','癖あり'].map((label,i)=>{
+      const first = plan(editor.value,{...options,habits:!!i}).items[0];
+      return [label,first.lines];
+    });
+    crops(probe,'「木」の右払いを比較',pair,{x:54.5,y:54.5},121);
+  } else if (options.showSlip) {
+    const normal = plan(editor.value,{...options,mistakes:false}).items[0];
+    const changed = plan(editor.value,{...options,mistakes:true}).items[0];
+    if (!changed.mistake) {
+      probe.hidden = true;
+      return;
+    }
+    const {index,point,kind} = changed.mistake;
+    crops(probe,'「日」の'+(index+1)+'画目を拡大',
+      [['書き損じなし',normal.lines],[kind,changed.lines]],normal.lines[index][point],30);
+  } else if (sample===$('#starts')) {
     const control = plan(editor.value,{...options,landing:0}).items[0].lines;
     const variants = page.items[0].lines.map((line,k)=>
       [(k+1)+'画目',[line],control[k][0],line[0]]);
@@ -97,6 +114,8 @@ function inspect() {
     });
     const bar = variants[0][1][0];
     crops(probe,'最初の「木」の交点を拡大',variants,bar[Math.floor(bar.length/2)],34);
+  } else {
+    probe.hidden = true;
   }
 }
 
@@ -112,13 +131,16 @@ function render() {
   for (const button of sampleButtons) button.setAttribute('aria-pressed',String(sample===button));
   const hint = $('#hint');
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
+    sample===$('#habit') ? '「書き直す」で癖を残したままもう一度書けます。書き手の番号を変えると、「木」の右払いや「き」の画の離れ方も変わります。' :
+    options.showSlip ? '「日」の一画で書き損じの有無を比べられます。通常の文章では、たまに起こります。' :
     options.slip ? '試作版では、109単位四方の「木」の横画を右に3、下に2ずらしています。「書きながらの補正」を切り替えると、縦画と払いが動きます。' :
     sample===$('#starts') ? '下の拡大図では、十字が「書き始めのずれ」を0にした位置、赤い点が実際の始点です。書き直すと画ごとに動きます。' :
     sample===$('#repeat') ? '「揺れの記憶」を切り替えて、隣の字との太さや大きさの関係を比べてください。' : '';
   hint.hidden = !hint.textContent;
   inspect();
+  if (options.showSlip && $('#probe').hidden) hint.textContent = '今の設定では書き損じが出ません。「揺れの強さ」を上げるか、書き直してみてください。';
   before = draw(page,false);
-  after = draw(page,true,{grid:!merged});
+  after = draw(page,true,{grid:!merged && (options.tuck ? 'ruled' : true),aligned:merged});
   mount();
   duration = Math.max(before.end,after.end);
   seek(duration);
@@ -130,7 +152,7 @@ function render() {
 function enlarge(index) {
   active = (index+page.items.length)%page.items.length;
   const item = page.items[active];
-  const single = {items:[{...item,x:0,row:0}],columns:1,rows:1};
+  const single = {items:[{...item,x:0,inkX:0,row:0}],columns:1,rows:1};
   const big = $('#big');
   big.replaceChildren();
   for (const isTrial of [false,true]) {

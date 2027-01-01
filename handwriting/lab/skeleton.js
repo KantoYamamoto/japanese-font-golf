@@ -70,6 +70,9 @@ export function skeleton(char, state, random, settings) {
   const {mode, care} = settings;
   const strokes = curves(char, random, state.amount*.78);
   const han = /\p{Unified_Ideograph}/u.test(char);
+  // Scale the skeleton, including dakuten, around a slightly lowered center.
+  // The nib keeps its physical width across scripts.
+  const scale = !settings.proportions ? 1 : han ? 1.045 : strokes[0]?.kana ? .865 : 1;
   const warp = han && makeWarp(random, state.amount*.75, care, strokes.length);
   const quick = mode === 'quick';
   const slant = state.tilt + (quick ? .19 : mode==='brush' ? .006 : .045);
@@ -83,8 +86,8 @@ export function skeleton(char, state, random, settings) {
       if (key==='!' || key==='?') x = .65*x - 8;
       const u = x-54.5, v = y-54.5;
       return {
-        x:54.5 + width*u - slant*v + state.dx,
-        y:54.5 + state.size*v - rise*u + state.dy,
+        x:54.5 + scale*(width*u - slant*v) + state.dx,
+        y:54.5 + scale*(state.size*v - rise*u) + state.dy + 11*(1-scale),
       };
     });
     measure(line);

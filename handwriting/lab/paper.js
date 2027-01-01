@@ -19,23 +19,26 @@ function paper(rows, columns, grid) {
       const y = i*pitch;
       tag('path',{d:'M0 '+y+'h'+w+'M0 '+(y+109)+'h'+w},lines);
       tag('path',{d:'M0 '+(y+54.5)+'h'+w, class:'axis'},lines);
-      for (let x=0; x<=w; x+=109) tag('path',{d:'M'+x+' '+y+'v109',class:'axis'},lines);
+      if (grid!=='ruled') for (let x=0; x<=w; x+=109) tag('path',{d:'M'+x+' '+y+'v109',class:'axis'},lines);
     }
   }
   return svg;
 }
 
-export function draw(page, trial, {grid=true, interactive=true}={}) {
+export function draw(page, trial, {grid=true, interactive=true, aligned=false}={}) {
   const {items,rows,columns} = page;
   const svg = paper(rows,columns,grid);
   const track = [];
   let time = 0, end = 0;
   const shape = trial ? ink : (line,ms) => outline(line,distanceAt(line,ms));
   for (const [i,item] of items.entries()) {
-    const g = tag('g',{transform:'translate('+item.x+' '+item.row*pitch+')'},svg);
+    const x = trial && !aligned ? item.inkX : item.x;
+    const g = tag('g',{transform:'translate('+x+' '+item.row*pitch+')'},svg);
     if (interactive) {
       g.dataset.glyph = i;
-      tag('rect',{width:item.advance,height:109,fill:'transparent'},g);
+      const next = items[i+1];
+      const width = trial && !aligned && next?.row===item.row ? Math.min(item.advance,next.inkX-x) : item.advance;
+      tag('rect',{width,height:109,fill:'transparent'},g);
     }
     const lines = trial ? item.lines : item.old;
     for (const line of lines) {
@@ -69,7 +72,7 @@ const source = [
 ].join('\n');
 
 export function download(page,settings) {
-  const width = Math.max(...page.items.map(item=>item.x+item.advance));
+  const width = Math.max(...page.items.map(item=>item.inkX+item.advance));
   const {svg} = draw({...page,columns:width/109},true,{grid:false,interactive:false});
   svg.setAttribute('fill','#1c2531');
   tag('metadata',{},svg).textContent = source+'\n'+JSON.stringify(settings);
@@ -94,7 +97,7 @@ export function crops(container, title, variants, center, size) {
     const svg = tag('svg',{viewBox:[focus.x-size/2,focus.y-size/2,size,size].join(' ')});
     for (const line of lines) tag('path',{d:ink(line)},svg);
     const x=focus.x, y=focus.y;
-    tag('path',{d:'M'+(x-size/2)+' '+y+'h'+size+'M'+x+' '+(y-size/2)+'v'+size,fill:'none',
+    if (size<109) tag('path',{d:'M'+(x-size/2)+' '+y+'h'+size+'M'+x+' '+(y-size/2)+'v'+size,fill:'none',
       stroke:'#ae3d2f','stroke-opacity':.64,'stroke-width':size/145,'stroke-dasharray':size/38},svg);
     if (marker) tag('circle',{cx:marker.x,cy:marker.y,r:size/35,fill:'#de4226',
       stroke:'white','stroke-width':size/105},svg);
