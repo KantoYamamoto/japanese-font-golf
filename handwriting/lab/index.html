@@ -64,7 +64,14 @@
       <button data-care="0">丁寧さ 0</button>
     </section>
     <div id="comparison">
-      <label>上段の見本 <select id="baseline"><option value="previous">前の試作版</option><option value="straight">平行線のずれなし</option><option value="other">別の生成法</option><option value="original">一字ずつ生成</option></select></label>
+      <label>上段の見本 <select id="baseline">
+        <option value="previous">前の試作版</option>
+        <option value="uniform">字ごとの調整なし</option>
+        <option value="reach">長さのずれ 0</option>
+        <option value="straight">平行線のずれなし</option>
+        <option value="other">別の生成法</option>
+        <option value="original">一字ずつ生成</option>
+      </select></label>
       <button id="blind" class="outline" disabled>方式を隠して比較</button>
     </div>
     <section class="paper" aria-label="同じ条件で比較">
@@ -121,12 +128,14 @@
         <label><input type="checkbox" id="proportions" checked>漢字とひらがなの大小</label>
         <label><input type="checkbox" id="tuck" checked>字形に合わせて詰める</label>
         <label><input type="checkbox" id="habits" checked>書き手の癖</label>
+        <label><input type="checkbox" id="learnedAim" checked>字ごとの揺れ方</label>
         <label><input type="checkbox" id="mistakes" checked>小さな書き損じ</label>
       </div>
       <div class="sliders">
         <label>字形の変化 <output for="structure">80</output><input type="range" id="structure" value="80"></label>
         <label>平行線のずれ <output for="parallel">65</output><input type="range" id="parallel" value="65"></label>
         <label>書き始めのずれ <output for="landing">60</output><input type="range" id="landing" value="60"></label>
+        <label>一画の長さのずれ <output for="reach">50</output><input type="range" id="reach" value="50"></label>
       </div>
       <div id="motion">
         <label><input type="checkbox" id="pulse" checked>一画の加速と減速</label>
@@ -154,6 +163,8 @@
         <dt>小さな書き損じ</dt><dd>ときどき一画の先が少しはみ出したり、手前で止まったりします。例文「書き損じ」では最初の「日」に集中して試せます。</dd>
         <dt>丁寧さ</dt><dd>低くすると、画ごとに始点、角度、長さがずれやすくなります。直線はそのままの形で向きや長さを変えます。例文「丁寧さ」で同じ書き手の100と0を比べられます。</dd>
         <dt>書き始めのずれ</dt><dd>ペンを下ろす位置のずれを調整します。直線では終点に向けて、曲線では最初の曲がりまでにずれを吸収します。短い点やほかの画とつながる場所では控えめにします。0にすると、この追加のずれだけが消えます。</dd>
+        <dt>一画の長さのずれ</dt><dd>始点から終点までの直線距離が、書くたびにどれだけ伸び縮みするかを調整します。50が標準です。0でも字形や始点の変化による長さの差は残ります。例文「書き始め」で上段の見本を「長さのずれ 0」にすると、終点を拡大して比べられます。</dd>
+        <dt>字ごとの揺れ方</dt><dd>ひらがなは字と画ごとに、書き始めの位置と一画の長さが一緒にどう変わるかを実筆から学びました。漢字は実筆とお手本の差をもとに、似た形の画から変化の大きさを推定します。「筆の流れ」が0のときは無効です。上段の見本を「字ごとの調整なし」にすると効果を比べられます。</dd>
         <dt>一画の加速と減速</dt><dd>出だしから加速し、強い折れや止めに向かって減速します。払いでは勢いを残します。「再生」を1倍速にして比べてみてください。</dd>
         <dt>空筆</dt><dd>紙を離れたペンの移動を計算し、前の画の終わりと次の画の入りを変えます。</dd>
         <dt>書きながらの補正</dt><dd>先に書いた画のずれに合わせ、後の画が交わる位置を調整します。</dd>

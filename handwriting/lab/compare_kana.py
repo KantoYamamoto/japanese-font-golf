@@ -18,12 +18,12 @@ from train import KANA, load, ordered, resample
 
 EXTRACT = """
 import {plan} from './lab/plan.js';
-const [text,value] = process.argv.slice(1);
+const [text,value,first] = process.argv.slice(1);
 const options = JSON.parse(value);
 const out = {};
 for (const c of text) {
   out[c] = Array.from({length:64},(_,i)=>{
-    const page = plan(c,{seed:i+1,take:1,mode:'pen',...options});
+    const page = plan(c,{seed:i+Number(first),take:1,mode:'pen',...options});
     return page.items[0].lines.map(l=>l.map(p=>[p.x,p.y]));
   });
 }
@@ -31,8 +31,8 @@ console.log(JSON.stringify(out));
 """
 
 
-def render(options):
-    command = ['node', '--input-type=module', '-e', EXTRACT, KANA, json.dumps(options)]
+def render(options, first=1):
+    command = ['node', '--input-type=module', '-e', EXTRACT, KANA, json.dumps(options),str(first)]
     data = json.loads(subprocess.check_output(command, cwd=ENGINE))
     return {c: [[np.asarray(p) for p in row] for row in rows] for c, rows in data.items()}
 

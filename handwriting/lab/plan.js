@@ -8,7 +8,8 @@ import {generateStructure} from './structure.js';
 
 export const defaults = {
   seed:314, take:1, mode:'pen', care:.58, pressure:.46, variation:.86,
-  landing:.60, structure:.80, parallel:.65, flow:.75, pulse:true, memory:true, air:true, correction:true, inertia:true, elasticity:true,
+  landing:.60, reach:.50, learnedAim:true, structure:.80, parallel:.65, flow:.75,
+  pulse:true, memory:true, air:true, correction:true, inertia:true, elasticity:true,
   proportions:true, tuck:true, habits:true, mistakes:true, showSlip:false,
   columns:12, paired:false, slip:false,
 };

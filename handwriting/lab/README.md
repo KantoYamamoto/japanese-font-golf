@@ -6,6 +6,8 @@
 
 単体版の「ゆらぎかな.html」をブラウザで開きます。入力と描画はブラウザ内で完結します。
 
+- **字ごとの揺れ方** をオンにすると、ひらがなは字と画ごとの実筆の傾向、漢字は画の形や位置から推定した傾向に合わせます。上段の見本を「字ごとの調整なし」にして「あかあか」「三木三木」などを書き、上下を比べてください。初期設定ではオンです。「筆の流れ」が0のときは反映されません。
+- **一画の長さのずれ** は始点から終点までの直線距離の変化を調整します。50が標準で、0では一画ごとに加える伸縮が止まります。字形や着筆位置による長さの違いは残ります。例文「書き始め」で上段を「長さのずれ 0」にすると、「三」の各画の終点と距離の変化率を確認できます。
 - **平行線** を選ぶと、同じ字の横画・縦画の傾きや間隔を変える効果だけを比較できます。初期値は65です。「重ねる」で「目」の内側や「三」の中央を確認してください。0にしても元の骨格や一画ごとの書き始めの差は残ります。
 - **あの日** で上段の見本を「別の生成法」にすると、ひらがなで「画の連動」と「実筆の補間」を見比べられます。初期状態は上段が「前の試作版」、下段が「画の連動」です。「一字ずつ生成」はさらに以前の描画方法です。
 - **方式を隠して比較** では、まだ画面に出していない回の筆跡をランダムな順に表示します。「方式を表示」で答えを確認できます。上下が同じ筆跡になるときは操作のヒントを表示します。
@@ -155,14 +157,17 @@ node handwriting/lab/structure-metrics.mjs
 python3 -m http.server 8080 --bind 127.0.0.1
 ~~~
 
-実筆との比較と統計の再計算にはNumPyと単字データが必要です。手元にキャッシュがなければ1行目で公開座標を取得します。`fit_flow.py` は同梱の `model.js` を基準に、2方式のデータを再作成します。最後の2行は漢字の平行線の比較用です。
+実筆との比較と統計の再計算にはNumPyと単字データが必要です。手元にキャッシュがなければ1行目で公開座標を取得します。`fit_flow.py` は同梱の `model.js` を基準に、2方式のデータを再作成します。`fit_aim.py` は同梱の描画処理を字ごとの調整なしで動かし、ひらがなの補正量を求めます。`fit_kanji_aim.py` は漢字の共有モデルを学習します。
 
 ~~~sh
 python3 handwriting/train.py .preview/handwriting-data --out .preview/kana-model.js
 python3 handwriting/analyze_repeats.py .preview/handwriting-data
 python3 handwriting/lab/fit_flow.py .preview/handwriting-data
+python3 handwriting/lab/fit_aim.py .preview/handwriting-data
+python3 handwriting/lab/fit_aim.py .preview/handwriting-data --evaluate
 python3 handwriting/lab/compare_kana.py .preview/handwriting-data
 curl -fL https://raw.githubusercontent.com/hiroyuki-komatsu/tomoe_data/main/all.tdic -o .preview/all.tdic
+python3 handwriting/lab/fit_kanji_aim.py .preview/all.tdic
 python3 handwriting/lab/parallel_real.py .preview/all.tdic .preview/handwriting-data
 ~~~
 

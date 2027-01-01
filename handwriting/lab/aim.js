@@ -1,5 +1,6 @@
 import {noise, seedAt} from './rhythm.js';
 import {localSpread} from './repeats.js';
+import {strokeProfile} from './stroke-profile.js';
 
 // Room for an endpoint to move before it disturbs another stroke or a loop.
 function clearance(targets, index, tip, opposite) {
@@ -28,8 +29,8 @@ function alongGuide(p, direction, distance) {
 }
 
 // Choose a landing, a heading and a reach once per stroke.
-export function aim(line, targets, index, seed, settings) {
-  const {care,variation,landing} = settings;
+export function aim(line, targets, index, seed, settings, char) {
+  const {care,variation,landing,reach=.5} = settings;
   if (!variation) return;
   const target = targets[index], a = target[0], b = target.at(-1);
   const chord = Math.hypot(b.x-a.x,b.y-a.y);
@@ -43,16 +44,24 @@ export function aim(line, targets, index, seed, settings) {
   // Isolate this stream so moving the landing slider never rerolls the angle.
   const tip = noise(seedAt(seed,180+index));
   const travel = noise(seedAt(seed,280+index));
-  const along = 1.2*(tip()+tip())/2, across = (tip()+tip())/2;
+  const x = (tip()+tip())/2, y = (tip()+tip())/2;
+  const turn = travel(), z = travel();
+  const weight = settings.learnedAim && char ? Math.min(1,settings.flow/.75) : 0;
+  const profile = weight && strokeProfile(char,targets,index,x,y,z);
+  const adjust = (n,i)=>profile ? n+weight*(Math.max(-1.6,Math.min(1.6,profile[i]))-n) : n;
+  const along = 1.2*adjust(x,0), across = adjust(y,1);
   const c = Math.cos(a.direction), s = Math.sin(a.direction);
   const range = landing*Math.min(7.5*miss*start.freedom,straight ? .12*chord : .18*settle);
   let dx = range*(along*c-across*s), dy = range*(along*s+across*c);
 
   // A turn or closed loop has less freedom to swing than a free bar.
   const give = miss*finish.freedom*(straight ? 1 : .55)*Math.min(1,66/b.length);
-  const angle = .087*give*travel();
-  const reach = 1+.116*give*travel();
-  const u = reach*Math.cos(angle), v = reach*Math.sin(angle);
+  const angle = .087*give*turn;
+  const error = .116*give*adjust(z,2);
+  const u = (1+error)*Math.cos(angle), v = (1+error)*Math.sin(angle);
+  // At 50 keep the original stroke. Rescale about the actual landing so
+  // moving this control never resamples or rotates the planned chord.
+  const stretch = (2*reach-1)*error/(1+error);
   // A bar between two sides (e.g. the middle of 日) can change the
   // spacing without opening a gap. Let the far end follow most of it.
   let ex = 0, ey = 0;
@@ -80,6 +89,10 @@ export function aim(line, targets, index, seed, settings) {
       const shift = residual*width*4*t*(1-t);
       p.x -= shift*Math.sin(p.direction);
       p.y += shift*Math.cos(p.direction);
+    }
+    if (stretch) {
+      p.x += stretch*(p.x-(a.x+dx));
+      p.y += stretch*(p.y-(a.y+dy));
     }
   }
 }

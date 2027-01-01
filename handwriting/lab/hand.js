@@ -81,7 +81,7 @@ export function execute(items, settings) {
       Object.assign(line, {mode, ending:target.ending, kana:target.kana});
       lines.push(line);
       const random = noise(seedAt(seed, k+85));
-      aim(line,targets,k,seed,settings);
+      aim(line,targets,k,seed,settings,char);
       if (slip && char==='木' && !k) for (const p of line) { p.x += 3; p.y += 2; }
       if (arrival) anticipate(line, arrival, strength, true);
       const last = k===targets.length-1;

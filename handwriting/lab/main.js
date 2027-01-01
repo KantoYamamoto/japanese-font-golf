@@ -86,6 +86,15 @@ function mount() {
     short = $('#structure').value;
     lower = '字形の変化 '+short;
     description = detail = '試作版';
+  } else if (baseline.value==='uniform') {
+    upper = '字ごとの調整なし';
+    lower = options.learnedAim ? '字ごとの調整あり' : upper;
+    description = flow;
+  } else if (baseline.value==='reach') {
+    upper = '長さのずれ 0';
+    short = $('#reach').value;
+    lower = '長さのずれ '+short;
+    description = flow;
   } else if (baseline.value==='straight') {
     upper = '平行線のずれなし';
     short = $('#parallel').value;
@@ -142,10 +151,20 @@ function inspect() {
     crops(probe,'「日」の'+(index+1)+'画目を拡大',
       [['書き損じなし',normal.lines],[kind,changed.lines]],normal.lines[index][point],30);
   } else if (sample===$('#starts')) {
-    const control = plan(editor.value,{...options,landing:0}).items[0].lines;
-    const variants = page.items[0].lines.map((line,k)=>
-      [(k+1)+'画目',[line],control[k][0],line[0]]);
-    crops(probe,'「三」の書き始めを拡大',variants,null,16);
+    const end = baseline.value==='reach';
+    const reference = end ? control : plan(editor.value,{...options,landing:0});
+    const point = end ? -1 : 0;
+    const chord = line=>Math.hypot(line.at(-1).x-line[0].x,line.at(-1).y-line[0].y);
+    let size = 16;
+    const variants = page.items[0].lines.map((line,k)=>{
+      const base = reference.items[0].lines[k];
+      const a = base.at(point), b = line.at(point);
+      size = Math.max(size,2.5*Math.hypot(a.x-b.x,a.y-b.y)+6);
+      const change = (100*(chord(line)/chord(base)-1)).toFixed(1);
+      const label = (k+1)+'画目'+(end ? '　'+(change>0 ? '+' : '')+change+'%' : '');
+      return [label,[line],a,b];
+    });
+    crops(probe,end ? '「三」の終点を拡大' : '「三」の書き始めを拡大',variants,null,size);
   } else if (options.paired) {
     const variants = ['あい','あの','あ。'].map((caption,i)=>[caption, page.items[2*i].lines]);
     const tip = variants[0][1].at(-1).at(-1);
@@ -166,6 +185,8 @@ function inspect() {
 function controlFor(settings) {
   if (sample===structureSample) return plan(editor.value,{...settings,structure:0});
   if (baseline.value==='previous') return plan(editor.value,{...settings,flow:0});
+  if (baseline.value==='reach') return plan(editor.value,{...settings,reach:0});
+  if (baseline.value==='uniform') return plan(editor.value,{...settings,learnedAim:false});
   if (baseline.value==='straight') return plan(editor.value,{...settings,parallel:0});
   if (baseline.value==='other') return plan(editor.value,{...settings,raw:!settings.raw});
   return null;
@@ -185,10 +206,15 @@ function comparisonHint() {
   const other = baseline.value==='other', straight = baseline.value==='straight';
   const levels = [];
   if (!options.variation) levels.push('「揺れの強さ」');
-  if (!options.flow) levels.push('「筆の流れ」');
+  if (!options.flow && baseline.value!=='reach') levels.push('「筆の流れ」');
+  if (baseline.value==='reach' && !options.reach) levels.push('「一画の長さのずれ」');
   if (other && !options.structure) levels.push('「字形の変化」');
   if (straight && !options.parallel) levels.push('「平行線のずれ」');
   let tip = levels.length ? levels.join('と')+'を上げてください。' : '';
+  if (baseline.value==='uniform') {
+    if (!options.learnedAim) tip += '「字ごとの揺れ方」をオンにしてください。';
+    if (!/[ぁ-ゖ\p{Unified_Ideograph}]/u.test(editor.value)) tip += 'ひらがなや漢字で比べてください。';
+  }
   if (other && !/[ぁ-ゖ]/u.test(editor.value)) tip += '方式の違いはひらがなに出ます。例文「あの日」で比べられます。';
   if (straight && sample!==parallelSample) tip += '「三」や「目」など、平行な画がある字で比べてください。';
   return '二つの見本が同じです。'+(tip || '「書き直す」で別の回を試してください。');
@@ -210,6 +236,9 @@ function render() {
   for (const button of sampleButtons) button.setAttribute('aria-pressed',String(sample===button));
   const hint = $('#hint');
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
+    sample===$('#starts') && baseline.value==='reach' ? '「三」の各画で、十字はずれ0の終点、赤い点は今の終点です。数字はずれ0と比べた始点から終点までの直線距離の変化です。' :
+    !equal && baseline.value==='uniform' ? '下段では、字や画に合わせて書き始めの位置と一画の長さの揺れ方を変えます。「重ねる」で差を比べてください。' :
+    !equal && baseline.value==='reach' ? '上段は「一画の長さのずれ」を0に固定しています。「重ねる」で終点を比べてください。' :
     sample===parallelSample ? '「三」の横画の開きや、「目」の左右で変わる間隔を比べてください。「平行線のずれ」で大きさを変えられます。' :
     equal ? '同じ書き手の字を等間隔で比べます。「あ」「の」の輪、「木」の交点、「日」の横画に注目してみてください。' :
     sample===$('#careSample') ? '「三」の角度と長さ、「日」の横画の間隔、「川」の書き始めを比べてください。見本を選ぶと、下の全文にもその丁寧さを使います。' :

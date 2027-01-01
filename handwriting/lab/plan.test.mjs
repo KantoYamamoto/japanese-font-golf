@@ -13,6 +13,17 @@ const exit = item => xy(item.lines.at(-1).at(-1));
 // Ignore the wait before the next stroke when comparing marks on paper.
 const samples = item => item.lines.map(line => line.map(({x,y,r,time}) => [x,y,r,time]));
 
+test('the learned model adjusts kana and kanji while retaining both controls',()=>{
+  for (const char of ['三','木','あ','き','が']) {
+    const sample = opts=>samples(plan(char,opts).items[0]);
+    assert.notDeepEqual(sample({}),sample({learnedAim:false}));
+    assert.deepEqual(sample({flow:0}),sample({flow:0,learnedAim:false}));
+    assert.deepEqual(sample({variation:0,reach:1}),sample({variation:0,reach:0}));
+    assert.notDeepEqual(sample({reach:0}),sample({reach:1}));
+    assert.notDeepEqual(sample({landing:0}),sample({landing:1}));
+  }
+});
+
 for (const mode of ['pen','brush','quick']) {
   test(`${mode} reproduces both takes and uses the original renderer as the control`, () => {
     const text = 'あがぱっ、木永。';
