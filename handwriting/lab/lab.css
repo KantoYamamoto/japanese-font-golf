@@ -40,9 +40,9 @@ h2,.edit>label {font-size:16px;font-weight:650;letter-spacing:.03em}
 .entry {gap:10px;align-items:stretch;margin:10px 0 13px}
 textarea {resize:vertical;flex:1;field-sizing:content;min-height:52px;max-height:165px;line-height:26px;font-size:17px;padding:12px 16px;background:white;border:1px solid #c9cecf;border-radius:8px}
 textarea:focus {outline-color:var(--blue)}
-.samples {flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
+.samples {flex-wrap:wrap;gap:4px;font-size:12px;color:var(--muted)}
 .samples span {margin-right:4px}
-.samples button {font-weight:500;border:1px solid var(--rule);padding:5px 8px;border-radius:20px;background:#fff}
+.samples button {font-weight:500;border:1px solid var(--rule);padding:5px 6px;border-radius:20px;background:#fff}
 .samples button[aria-pressed=true] {background:#e9eff3;border-color:#b5c8d6;color:var(--blue)}
 #hint,#status {font-size:13px;margin-top:12px;color:var(--muted);line-height:1.8}
 #status {color:var(--rust)}
@@ -205,4 +205,22 @@ dialog::backdrop {background:#151e2b70}
   #probe {flex-wrap:wrap;justify-content:center;gap:12px;padding:13px}
   #probe h3 {width:100%;font-size:13px}
   #probe figure {width:28%}
+}
+#gestureStudy {display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(45%,270px,100%),1fr));gap:8px 14px;margin:20px 0;container-type:inline-size}
+#gestureStudy :is(h2,p) {grid-column:1/-1}
+#gestureStudy h2 {font-size:14px}
+#gestureStudy p {color:var(--muted);font-size:12px}
+#gestureStudy figure {margin:0;background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:12px}
+#gestureStudy figcaption {display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}
+#gestureStudy output {font-family:inherit;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+#gestureStudy svg {display:block;width:100%;height:180px}
+#gestureStudy g path {cursor:pointer}
+#gestureStudy [role=group] {display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#gestureStudy button {min-width:34px;height:34px;border:1px solid var(--segment);color:var(--segment);background:white;font-size:13px;border-radius:8px}
+#gestureStudy button:is(:hover,[aria-pressed=true]) {color:white;background:var(--segment)}
+@container (min-width:740px) {
+  #gestureStudy figure {display:grid;grid-template-columns:minmax(0,1fr) 120px;align-content:center;gap:12px}
+  #gestureStudy svg {height:208px;grid-column:1;grid-row:1/3}
+  #gestureStudy figcaption {flex-direction:column;align-self:end;gap:5px}
+  #gestureStudy [role=group] {align-self:start}
 }

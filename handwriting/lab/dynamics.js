@@ -19,10 +19,7 @@ function pulseClock() {
 }
 const clock = pulseClock();
 
-// Start a new gesture at the strongest turn in a neighbourhood. Blend the
-// pulse with the old timing so bends slow the pen without stopping it.
-export function retime(line, strength) {
-  if (!strength || line.length<4) return;
+function detectedTurns(line) {
   const end = line.length-1, breaks = [0];
   for (let i=1; i<end; i++) {
     const p = line[i], previous = breaks.at(-1);
@@ -32,6 +29,14 @@ export function retime(line, strength) {
     else if (previous && p.fold>line[previous].fold) breaks[breaks.length-1] = i;
   }
   breaks.push(end);
+  return breaks;
+}
+
+// Reuse the planned movement boundaries for timing, without stopping at a
+// turn. With no learned segmentation fall back to the strongest local bends.
+export function retime(line, strength) {
+  if (!strength || line.length<4) return;
+  const end = line.length-1, breaks = line.cuts ?? detectedTurns(line);
   for (let k=1; k<breaks.length; k++) {
     const a = line[breaks[k-1]], b = line[breaks[k]];
     const flick = b===line[end] && line.ending!=='止め';

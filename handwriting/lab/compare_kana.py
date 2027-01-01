@@ -31,8 +31,8 @@ console.log(JSON.stringify(out));
 """
 
 
-def render(options, first=1):
-    command = ['node', '--input-type=module', '-e', EXTRACT, KANA, json.dumps(options),str(first)]
+def render(options, first=1, text=KANA):
+    command = ['node', '--input-type=module', '-e', EXTRACT, text, json.dumps(options),str(first)]
     data = json.loads(subprocess.check_output(command, cwd=ENGINE))
     return {c: [[np.asarray(p) for p in row] for row in rows] for c, rows in data.items()}
 

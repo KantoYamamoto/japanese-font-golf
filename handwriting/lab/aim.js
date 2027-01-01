@@ -57,7 +57,8 @@ export function aim(line, targets, index, seed, settings, char) {
   // A turn or closed loop has less freedom to swing than a free bar.
   const give = miss*finish.freedom*(straight ? 1 : .55)*Math.min(1,66/b.length);
   const angle = .087*give*turn;
-  const error = .116*give*adjust(z,2);
+  // A segmented stroke already got its reach from the joint movement draw.
+  const error = line.cuts ? 0 : .116*give*adjust(z,2);
   const u = (1+error)*Math.cos(angle), v = (1+error)*Math.sin(angle);
   // At 50 keep the original stroke. Rescale about the actual landing so
   // moving this control never resamples or rotates the planned chord.

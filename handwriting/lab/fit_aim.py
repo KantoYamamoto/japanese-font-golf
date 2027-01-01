@@ -125,7 +125,7 @@ def evaluate(data):
     _,target = statistics(real)
     for raw in [False,True]:
         for learned in [False,True]:
-            _,spread = statistics(render({'raw':raw,'learnedAim':learned},first=65))
+            _,spread = statistics(render({'raw':raw,'learnedAim':learned,'gestures':False},first=65))
             print('raw',raw,'learned',learned,'mean absolute spread errors, start and chord',
                   np.abs(spread-target).mean(axis=0).round(4))
 

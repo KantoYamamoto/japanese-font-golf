@@ -1,6 +1,7 @@
 import {installKanji} from '../kanji.js';
 import {plan} from './plan.js';
 import {draw, download, crops} from './paper.js';
+import {showGestures} from './gesture-view.js';
 
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -10,10 +11,11 @@ const layers = $('#overlay'), ref = $('#reference .art'), trial = $('#trial .art
 const sampleButtons = all('[data-sample]');
 const structureSample = $('#structureSample');
 const parallelSample = $('#parallelSample');
+const gestureSample = $('#gestureSample');
 const baseline = $('#baseline'), blind = $('#blindTest');
 const method = $('#method');
 const methodName = raw => raw ? '実筆の補間' : '画の連動';
-let sample = sampleButtons[0], autoStraight = false;
+let sample = sampleButtons[0], autoBaseline = false;
 let page, control, options, before, after, active = 0, merged = false;
 let elapsed = 0, duration = 0, frame, started;
 let ready = false;
@@ -86,6 +88,10 @@ function mount() {
     short = $('#structure').value;
     lower = '字形の変化 '+short;
     description = detail = '試作版';
+  } else if (baseline.value==='stroke') {
+    upper = '一画ずつ伸縮';
+    lower = page.items.some(item=>item.lines.some(line=>line.cuts)) ? '区間ごとに伸縮' : upper;
+    description = detail = '長さのずれ '+$('#reach').value;
   } else if (baseline.value==='uniform') {
     upper = '字ごとの調整なし';
     lower = options.learnedAim ? '字ごとの調整あり' : upper;
@@ -117,6 +123,9 @@ function mount() {
 }
 
 function inspect() {
+  const motion = $('#gestureStudy');
+  if (sample===gestureSample) showGestures(motion,page);
+  else motion.hidden = true;
   const study = $('#careStudy');
   study.hidden = sample!==$('#careSample');
   if (!study.hidden) for (const button of all('[data-care]')) {
@@ -185,6 +194,7 @@ function inspect() {
 function controlFor(settings) {
   if (sample===structureSample) return plan(editor.value,{...settings,structure:0});
   if (baseline.value==='previous') return plan(editor.value,{...settings,flow:0});
+  if (baseline.value==='stroke') return plan(editor.value,{...settings,gestures:false});
   if (baseline.value==='reach') return plan(editor.value,{...settings,reach:0});
   if (baseline.value==='uniform') return plan(editor.value,{...settings,learnedAim:false});
   if (baseline.value==='straight') return plan(editor.value,{...settings,parallel:0});
@@ -207,10 +217,15 @@ function comparisonHint() {
   const levels = [];
   if (!options.variation) levels.push('「揺れの強さ」');
   if (!options.flow && baseline.value!=='reach') levels.push('「筆の流れ」');
-  if (baseline.value==='reach' && !options.reach) levels.push('「一画の長さのずれ」');
+  if (['reach','stroke'].includes(baseline.value) && !options.reach) levels.push('「運筆の長さのずれ」');
   if (other && !options.structure) levels.push('「字形の変化」');
   if (straight && !options.parallel) levels.push('「平行線のずれ」');
   let tip = levels.length ? levels.join('と')+'を上げてください。' : '';
+  if (baseline.value==='stroke') {
+    if (!options.learnedAim) tip += '「字ごとの揺れ方」をオンにしてください。';
+    if (!options.gestures) tip += '「区間ごとの運筆」をオンにしてください。';
+    if (!tip) tip = '折り返しや輪のある例文「れ・る」で比べてください。';
+  }
   if (baseline.value==='uniform') {
     if (!options.learnedAim) tip += '「字ごとの揺れ方」をオンにしてください。';
     if (!/[ぁ-ゖ\p{Unified_Ideograph}]/u.test(editor.value)) tip += 'ひらがなや漢字で比べてください。';
@@ -238,7 +253,8 @@ function render() {
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
     sample===$('#starts') && baseline.value==='reach' ? '「三」の各画で、十字はずれ0の終点、赤い点は今の終点です。数字はずれ0と比べた始点から終点までの直線距離の変化です。' :
     !equal && baseline.value==='uniform' ? '下段では、字や画に合わせて書き始めの位置と一画の長さの揺れ方を変えます。「重ねる」で差を比べてください。' :
-    !equal && baseline.value==='reach' ? '上段は「一画の長さのずれ」を0に固定しています。「重ねる」で終点を比べてください。' :
+    !equal && baseline.value==='reach' ? '上段は「運筆の長さのずれ」を0に固定しています。「重ねる」で線の長さを比べてください。' :
+    !equal && baseline.value==='stroke' ? '「運筆の長さのずれ」を動かして、折り返しの位置や輪の大きさを比べてください。「重ねる」と違いが見やすくなります。' :
     sample===parallelSample ? '「三」の横画の開きや、「目」の左右で変わる間隔を比べてください。「平行線のずれ」で大きさを変えられます。' :
     equal ? '同じ書き手の字を等間隔で比べます。「あ」「の」の輪、「木」の交点、「日」の横画に注目してみてください。' :
     sample===$('#careSample') ? '「三」の角度と長さ、「日」の横画の間隔、「川」の書き始めを比べてください。見本を選ぶと、下の全文にもその丁寧さを使います。' :
@@ -331,14 +347,14 @@ function compareBlind() {
 }
 
 function selectSample(button) {
-  if (autoStraight) baseline.value = 'previous';
+  if (autoBaseline) baseline.value = 'previous';
   sample = button;
-  autoStraight = !!button && button===parallelSample;
-  if (autoStraight) baseline.value = 'straight';
+  autoBaseline = button===parallelSample || button===gestureSample;
+  if (autoBaseline) baseline.value = button===parallelSample ? 'straight' : 'stroke';
 }
 
 function listen() {
-  baseline.onchange = () => {autoStraight = false; render();};
+  baseline.onchange = () => {autoBaseline = false; render();};
   $('#blind').onclick = $('#another').onclick = compareBlind;
   $('#closeTest').onclick = () => blind.close();
   const nextTake = () => {take.value = number(take)%9999+1;};
