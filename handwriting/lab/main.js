@@ -8,8 +8,9 @@ const editor = $('#text'), level = $('#progress'), play = $('#playback');
 const seed = $('#seed'), take = $('#take'), dialog = $('#detail');
 const layers = $('#overlay'), ref = $('#reference .art'), trial = $('#trial .art');
 const sampleButtons = all('[data-sample]');
+const structureSample = $('#structureSample');
 let sample = sampleButtons[0];
-let page, options, before, after, active = 0, merged = false;
+let page, control, options, before, after, active = 0, merged = false;
 let elapsed = 0, duration = 0, frame, started;
 let ready = false;
 
@@ -39,6 +40,7 @@ function read() {
 
 function columns() {
   const width = $('#work').clientWidth;
+  if (sample===structureSample) return width<610 ? 5 : 10;
   return width<480 ? 5 : width<610 ? 7 : 10;
 }
 
@@ -72,7 +74,12 @@ function tick(now) {
 function mount() {
   $('.paper').classList.toggle('merge',merged);
   layers.setAttribute('aria-pressed',String(merged));
-  $('#reference .paperHead span').textContent = merged ? '＋ 試作版' : '一文字ずつ生成';
+  const label = control ? '字形の変化 '+$('#structure').value : '試作版';
+  $('#reference h2').textContent = control ? '字形の変化 0' : '従来版';
+  $('#trial h2').textContent = label;
+  const right = control ? $('#structure').value : label;
+  $('#reference .paperHead span').textContent = merged ? '＋ '+right : control ? '試作版' : '一文字ずつ生成';
+  $('#trial .paperHead span').textContent = control ? '試作版' : 'ひと続きの運筆';
   ref.replaceChildren(before.svg);
   trial.replaceChildren();
   (merged ? ref : trial).append(after.svg);
@@ -139,6 +146,7 @@ function render() {
   playback(false);
   options = read();
   page = plan(editor.value,options);
+  control = sample===structureSample ? plan(editor.value,{...options,structure:0}) : null;
   const unavailable = page.missing.length>0, blank = !page.items.length;
   $('#status').textContent = unavailable ? '未対応の文字があります（'+page.missing.join(' ')+'）。このままでは保存できません。' :
     blank ? '文字を入力すると筆跡が表示されます。' : '';
@@ -146,6 +154,7 @@ function render() {
   for (const button of sampleButtons) button.setAttribute('aria-pressed',String(sample===button));
   const hint = $('#hint');
   hint.textContent = options.paired ? '各組の「あ」の条件は同じです。空筆を切り替えて、下の拡大図で払いを比べてください。' :
+    control ? '同じ書き手の字を等間隔で比べます。「あ」「の」の輪、「木」の交点、「日」の横画に注目してみてください。' :
     sample===$('#careSample') ? '「三」の角度と長さ、「日」の横画の間隔、「川」の書き始めを比べてください。見本を選ぶと、下の全文にもその丁寧さを使います。' :
     sample===$('#habit') ? '「書き直す」で癖を残したままもう一度書けます。書き手の番号を変えると、「木」の右払いや「き」の画の離れ方も変わります。' :
     options.showSlip ? '「日」の一画で書き損じの有無を比べられます。通常の文章では、たまに起こります。' :
@@ -155,8 +164,10 @@ function render() {
   hint.hidden = !hint.textContent;
   inspect();
   if (options.showSlip && $('#probe').hidden) hint.textContent = '今の設定では書き損じが出ません。「揺れの強さ」を上げるか、書き直してみてください。';
-  before = draw(page,false);
-  after = draw(page,true,{grid:!merged && (options.tuck ? 'ruled' : true),aligned:merged});
+  // The structure comparison uses equal cells to isolate the change in shape.
+  before = control ? draw(control,true,{aligned:true}) : draw(page,false);
+  const grid = options.tuck && !control ? 'ruled' : true;
+  after = draw(page,true,{grid:!merged && grid,aligned:merged || !!control});
   mount();
   duration = Math.max(before.end,after.end);
   seek(duration);
@@ -168,13 +179,13 @@ function render() {
 function enlarge(index) {
   active = (index+page.items.length)%page.items.length;
   const item = page.items[active];
-  const single = {items:[{...item,x:0,inkX:0,row:0}],columns:1,rows:1};
   const big = $('#big');
   big.replaceChildren();
-  for (const isTrial of [false,true]) {
+  for (const [source,isTrial,selector] of [[control||page,!!control,'#reference'],[page,true,'#trial']]) {
+    const single = {items:[{...source.items[active],x:0,inkX:0,row:0}],columns:1,rows:1};
     const fig = document.createElement('figure');
     const title = document.createElement('h3');
-    title.textContent = isTrial ? '試作版' : '従来版';
+    title.textContent = $(selector+' h2').textContent;
     fig.append(title,draw(single,isTrial,{interactive:false}).svg);
     big.append(fig);
   }
@@ -185,7 +196,11 @@ function enlarge(index) {
 }
 
 function listen() {
+  const nextTake = () => {take.value = number(take)%9999+1;};
   editor.addEventListener('input',event=>{
+    // Starting a fresh sheet after erasing a handwritten draft is another
+    // take. Appending text, IME previews and playback keep their seeds.
+    if (!sample && !event.isComposing && !editor.value && page?.items.length) nextTake();
     sample = null;
     if (!event.isComposing) render();
   });
@@ -199,7 +214,7 @@ function listen() {
     editor.value = button.dataset.sample;
     render();
   };
-  $('#again').onclick = () => {take.value = number(take)%9999+1; render();};
+  $('#again').onclick = () => {nextTake(); render();};
   $('#shuffle').onclick = () => {
     seed.value = 1 + (number(seed) + Math.floor(Math.random()*999998))%999999;
     take.value = 1;
@@ -218,7 +233,7 @@ function listen() {
     merged = false;
     render();
   };
-  $('#save').onclick = () => download(page,options);
+  $('#save').onclick = () => download(page,options,!!control);
   play.onclick = () => playback(!frame);
   level.oninput = () => { playback(false); seek(level.value*duration/1000); };
   layers.onclick = () => {

@@ -3,6 +3,7 @@ import {getKanji} from '../kanji.js';
 import {makeWarp} from '../kanji-model.js';
 import {predict} from '../hand.js';
 import {ending} from '../endings.js';
+import {reshape} from './structure.js';
 
 const small = 'ぁぃぅぇぉゃゅょっゎ';
 const marks = {
@@ -13,11 +14,11 @@ const marks = {
 const alias = {',':'、','.':'。','！':'!','？':'?'};
 const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
 
-function curves(char, random, amount) {
+function curves(char, random, amount, offsets) {
   const [base, mark] = char.normalize('NFD');
   const tiny = small.indexOf(base);
   const key = 'あいうえおやゆよつわ'[tiny] ?? base;
-  const learned = predict(key, random, amount);
+  const learned = predict(key, random, amount, offsets);
   if (learned) {
     const strokes = learned.map(points => ({points, key, kana:true, tiny:tiny>=0, accent:!!mark}));
     for (const points of marks[mark] ?? []) strokes.push({points, key:mark, dot:true});
@@ -66,9 +67,9 @@ export function measure(line) {
   }
 }
 
-export function skeleton(char, state, random, settings) {
+export function skeleton(char, state, random, settings, shape) {
   const {mode} = settings;
-  const strokes = curves(char, random, state.amount*.78);
+  const strokes = curves(char, random, state.amount*.78, shape?.offsets);
   const han = /\p{Unified_Ideograph}/u.test(char);
   // Scale the skeleton, including dakuten, around a slightly lowered center.
   // The nib keeps its physical width across scripts.
@@ -79,8 +80,8 @@ export function skeleton(char, state, random, settings) {
   const slant = state.tilt + (quick ? .19 : mode==='brush' ? .006 : .045);
   const width = state.size * (quick ? .84 : .95);
   const rise = (quick ? .104 : .035) + state.rise;
-  return strokes.map(({key,points,type='',kana,tiny,accent,dot},i) => {
-    const line = flatten(points,(x,y) => {
+  const lines = strokes.map(({key,points,tiny,accent}) => {
+    return flatten(points,(x,y) => {
       if (warp) [x,y] = warp(x,y);
       if (tiny) { x = .70*x + 15; y = .70*y + 25; }
       if (accent) { x = .87*x + 1; y = .87*y + 8; }
@@ -91,6 +92,10 @@ export function skeleton(char, state, random, settings) {
         y:54.5 + scale*(state.size*v - rise*u) + state.dy + 11*(1-scale),
       };
     });
+  });
+  if (shape && lines.length) reshape(lines,shape);
+  return lines.map((line,i) => {
+    const {key,type='',kana,dot} = strokes[i];
     measure(line);
     line.ending = dot ? '点' : ending(key,i,type,line);
     // Leave enough paper beyond the heel for a leftward hook to taper.

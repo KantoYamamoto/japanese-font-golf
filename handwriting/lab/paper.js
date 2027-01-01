@@ -77,9 +77,9 @@ const source = [
   'Adapted glyphs CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/',
 ].join('\n');
 
-export function download(page,settings) {
-  const width = Math.max(...page.items.map(item=>item.inkX+item.advance));
-  const {svg} = draw({...page,columns:width/109},true,{grid:false,interactive:false});
+export function download(page,settings,aligned=false) {
+  const width = Math.max(...page.items.map(item=>(aligned ? item.x : item.inkX)+item.advance));
+  const {svg} = draw({...page,columns:width/109},true,{grid:false,interactive:false,aligned});
   svg.setAttribute('fill','#1c2531');
   tag('metadata',{},svg).textContent = source+'\n'+JSON.stringify(settings);
   const xml = new XMLSerializer().serializeToString(svg);

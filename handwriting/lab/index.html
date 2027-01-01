@@ -41,6 +41,7 @@
       </div>
       <div class="samples" aria-label="例文を選ぶ">
         <span>例文</span><button data-sample="春の風、花がゆれる。">春の風</button>
+        <button data-sample="あああああ木木木木木&#10;ののののの日日日日日" id="structureSample">字形の変化</button>
         <button data-sample="三日月と川の水。" id="careSample">丁寧さ</button>
         <button data-sample="木の下、光がきらり。" id="habit">書き手の癖</button>
         <button data-sample="日の光と木の影。" id="lapse">書き損じ</button>
@@ -115,6 +116,7 @@
         <label><input type="checkbox" id="mistakes" checked>小さな書き損じ</label>
       </div>
       <div class="sliders">
+        <label>字形の変化 <output for="structure">80</output><input type="range" id="structure" value="80"></label>
         <label>書き始めのずれ <output for="landing">60</output><input type="range" id="landing" value="60"></label>
       </div>
       <div id="motion">
@@ -129,9 +131,10 @@
   <footer>
     <details>
       <summary>試し方と仕組み</summary>
-      <p>「書き直す」で、同じ書き手がもう一度書きます。書き手の番号を変えると、傾きや字の大きさなどの癖も変わります。番号は架空の書き手を決める乱数シードです。</p>
-      <p>「重ねる」では一文字ずつ位置をそろえ、従来版は藍色、試作版は朱色で表示します。再生では両方を同時に書き始めます。字を選ぶと拡大できます。保存の対象は試作版の全文です。</p>
+      <p>「書き直す」で、同じ書き手がもう一度書きます。自分で入力した文をすべて消して書き始めたときも、回数が進みます。書き手の番号を変えると、傾きや字の大きさなどの癖も変わります。番号は架空の書き手を決める乱数シードです。</p>
+      <p>「重ねる」では一文字ずつ位置をそろえ、上段の字を藍色、下段の字を朱色で表示します。再生では両方を同時に書き始めます。字を選ぶと拡大できます。保存の対象は下段の全文です。</p>
       <dl>
+        <dt>字形の変化</dt><dd>同じ書き手でも、一字ごとに輪の幅や交点の高さ、左右の払いの比率を変えます。例文「字形の変化」では試作版同士で比べます。上段はこの設定だけを0にしたものです。「揺れの強さ」が0のときは形も変わりません。</dd>
         <dt>漢字とひらがなの大小</dt><dd>漢字を少し大きく、ひらがなを小さくして、筆の太さは保ちます。</dd>
         <dt>字形に合わせて詰める</dt><dd>隣り合う字の輪郭を高さごとに見比べ、空いている所に次の字を寄せます。空白と改行を残し、従来版と同じ位置で折り返します。</dd>
         <dt>書き手の癖</dt><dd>「き」の画の離れ方、「の」の丸み、漢字の横画の反りや右払いの長さなどが書き手ごとに変わります。同じ番号で書き直すと癖が残ります。</dd>
