@@ -45,3 +45,20 @@ test('voicing marks follow the base strokes and unsupported characters are flagg
   for (const c of 'ぁぃぅぇぉっゃゅょゎ、。！？ー \n') assert.ok(supported(c));
   for (const c of '永AB🐈') assert.equal(supported(c),false);
 });
+
+test('both styles cover the same kana and the learned model changes the skeleton', () => {
+  for (const c of kana) {
+    const hand = paths(c,12,{style:'hand',variation:0});
+    const guide = paths(c,12,{style:'guide',variation:0});
+    assert.equal(hand.length,STROKES[c].length);
+    assert.equal(guide.length,STROKES[c].length);
+    assert.notDeepEqual(hand,guide);
+    assert.deepEqual(guide,paths(c,77,{style:'guide',variation:0}));
+    assert.deepEqual(paths(c,42),paths(c,42,{style:'hand'}));
+  }
+});
+
+test('pressure does not change the sampled centerline of the handwritten あ', () => {
+  const xy = pressure => write('あ',1234,{...brush,pressure}).map(s=>s.map(p=>[p.x,p.y]));
+  assert.deepEqual(xy(0),xy(1));
+});

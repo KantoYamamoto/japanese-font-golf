@@ -1,4 +1,5 @@
 // One centerline per stroke, many possible outlines. All geometry is in a 109-unit square.
+import { predict } from './hand.js';
 import { STROKES } from './strokes.js';
 
 export const kana = Object.keys(STROKES);
@@ -20,7 +21,7 @@ const { sin, cos, hypot, PI } = Math;
 // Subdivide each cubic according to its control polygon. Length, not the
 // number of control points, drives both pen movement and pressure changes.
 function sample(d, scale = 1, dx = 0, dy = 0) {
-  const data = d.match(/-?[\d.]+/g).map(Number);
+  const data = typeof d === 'string' ? d.match(/-?[\d.]+/g).map(Number) : d;
   let [x0, y0] = data;
   const points = [];
   let length = 0;
@@ -51,16 +52,17 @@ function sample(d, scale = 1, dx = 0, dy = 0) {
   return points;
 }
 
-function skeleton(char) {
-  if (cache.has(char)) return cache.get(char);
+function skeleton(char, random, amount) {
+  if (!random && cache.has(char)) return cache.get(char);
   const [base, accent] = (aliases[char] || char).normalize('NFD');
   const index = small.indexOf(base);
-  const strokes = STROKES[large[index] || base] || marks[base];
+  const letter = large[index] || base;
+  const strokes = (random && predict(letter, random, amount)) ?? STROKES[letter] ?? marks[base];
   if (!strokes || (accent && !marks[accent])) return null;
   const fit = index >= 0 ? [0.72, 16, 25] : accent ? [0.9, 1, 8] : [];
   const lines = strokes.map(d => sample(d, ...fit));
   if (accent) lines.push(...marks[accent].map(d => sample(d)));
-  cache.set(char, lines);
+  if (!random) cache.set(char, lines);
   return lines;
 }
 
@@ -74,26 +76,29 @@ function noises(seed) {
   };
 }
 
-export function write(char, seed, {care, pressure, variation}) {
-  const strokes = skeleton(char);
-  if (!strokes) return [];
+export function write(char, seed, {care, pressure, variation, style = 'hand'}) {
   const random = noises(seed);
   const rush = 1 - care;
-  const drift = variation * (0.52 + 0.94 * rush);
+  const hand = style === 'hand';
+  const amount = variation * (0.52 + 0.94 * rush);
+  const strokes = skeleton(char, hand ? random : null, Math.min(1.1, amount));
+  if (!strokes) return [];
+  // The learned modes supply the main variation; keep the pen wobble subtle.
+  const drift = hand ? amount * 0.34 : amount;
   const angle = random() * 0.119 * drift - rush * 0.051;
-  const slant = 0.18 * rush + random() * 0.13 * drift;
+  const slant = (hand ? 0.12 : 0.18) * rush + random() * 0.13 * drift;
   const width = 1 - 0.09 * rush + random() * 0.105 * drift;
   const height = 1 + random() * 0.105 * drift;
-  const ox = 54.5 + random() * 3.6 * drift;
-  const oy = 54.5 + random() * 5.6 * drift;
+  const ox = 54.5 + random() * 3.6 * amount;
+  const oy = 54.5 + random() * 5.6 * amount;
   const waveX = random() * PI, waveY = random() * PI;
-  const nib = (1.16 + pressure * 3.05) * (1 + random() * 0.105 * drift);
+  const nib = (1.16 + pressure * 3.05) * (1 + random() * 0.105 * amount);
 
   const lines = strokes.map(points => {
     const dx = random() * drift * 2.25, dy = random() * drift * 2.25;
     const bend = random() * drift * 2.9, bow = random() * drift * 3.6;
     const phase = random() * PI;
-    const weight = nib * (1 + random() * drift * 0.11);
+    const weight = nib * (1 + random() * amount * 0.11);
     const total = points.at(-1).length;
     const line = points.map(({x, y, length}) => {
       const t = length / total;
