@@ -12,7 +12,7 @@ main{max-width:1056px;margin:auto;padding:32px 24px}
 header,.row,.copy,.settings,.sizes{display:flex;align-items:center}
 header{flex-wrap:wrap;gap:16px;color:var(--pine);margin-bottom:20px}
 svg{width:68px;flex:none}
-header a{margin-left:auto}
+header nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px 20px}
 h1,h2,h3,p{margin:0}
 h1{font:bold clamp(24px,5vw,42px)/1.15 Georgia,serif;letter-spacing:-.035em}
 header p,.note,small,.stats{color:var(--sub);font-size:13px}
@@ -70,7 +70,7 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
 }
 @media(max-width:720px){
  main{padding:18px 12px}
- header{gap:8px 10px;margin-bottom:14px}header a{margin-left:54px}svg{width:44px}
+ header{gap:8px 10px;margin-bottom:14px}header nav{margin-left:54px;gap:3px 16px}svg{width:44px}
  .section-title,article{padding:12px 14px}section{margin-top:16px}
  h3{font-size:16px}strong{font-size:15px}
 }
@@ -85,7 +85,10 @@ strong{white-space:nowrap;font:700 17px ui-monospace,monospace}
       <path d="M20 20h6v1h-6z"/><path d="M21 15h3v1h1v3h-1v1h-3v-1h-1v-3h1z" fill="white"/>
     </svg>
     <div><h1 lang="en">Japanese Font Golf</h1><p>リーダーボード　各書体 6,974字</p></div>
-    <a href="https://github.com/KantoYamamoto/japanese-font-golf">GitHubでルールと提出方法を見る</a>
+    <nav>
+      <a href="https://kantoyamamoto.github.io/japanese-font-golf/handwriting/">ゆらぎかなで手書きを試す</a>
+      <a href="https://github.com/KantoYamamoto/japanese-font-golf">GitHubでルールと提出方法を見る</a>
+    </nav>
   </header>
   <div class="controls">
     <div class="copy">

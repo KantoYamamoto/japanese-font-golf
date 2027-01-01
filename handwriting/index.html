@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="description" content="同じひらがなでも、書くたびに少しずつ変わる。筆圧やゆれを調整して、書き順の再生とSVG保存を試せます。">
+  <title>ゆらぎかな｜ひらがなの試し書き</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M3 32C29 4 8 5 9 20S31 37 37 14' fill='none' stroke='%232344b6' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 1 1h14q1 0 1-1v-4"/></symbol>
+      <symbol id="repeat" viewBox="0 0 24 24"><path d="M3.5 9a9 9 0 0 1 15-3l2 2m0-5v5h-5M20.5 15a9 9 0 0 1-15 3l-2-2m0 5v-5h5"/></symbol>
+      <symbol id="start" viewBox="0 0 24 24"><path d="M6.5 4.8q0-1.7 1.5-.8l12 7q1.6 1 0 2L8 20q-1.5.9-1.5-.8Z"/></symbol>
+      <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+      <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18m6-18v18"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+      <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3-1 4.5-3M14 9c1.5-2 3-3 5-3h2m-3 3 3-3-3-3"/></symbol>
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 2 8"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+      <symbol id="pen" viewBox="0 0 24 24"><path d="m4 15-1 6 6-1L21 8q1-1 0-2l-3-3q-1-1-2 0ZM13 6l5 5M4 15l5 5"/></symbol>
+      <symbol id="tune" viewBox="0 0 24 24"><path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    </defs>
+  </svg>
+  <header>
+    <div class="wrap mast">
+      <h1>
+        <svg class="brand" id="brand" viewBox="0 0 545 109" aria-label="ゆらぎかな" role="img"><text x="8" y="87" font-size="99">ゆらぎかな</text></svg>
+        <svg class="flourish" viewBox="0 0 65 48" aria-hidden="true">
+          <path d="M3 38C20 42 34 25 26 24S12 43 32 38Q37 37 40 32" stroke="currentColor" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+          <g transform="rotate(38 48 20)" fill="#3152ba" stroke="#142d84" stroke-width="1.25" stroke-linejoin="round">
+            <path d="M43 3Q48 1 53 3V27L48 37 43 27Z"/><path d="M43 27l3-1 2 1 2-1 3 1-5 10Z" fill="#f6dba6"/>
+            <path d="M46 33h4l-2 4Z" fill="currentColor"/><path d="M43 7h10V3q-5-2-10 0Z" fill="#ff8267"/>
+            <path d="M46 9v15" stroke="white" opacity=".62"/>
+          </g>
+        </svg>
+      </h1>
+      <p class="tagline">書くたびに、少しずつ変わるひらがな。</p>
+      <div class="actions">
+        <button class="plain" id="about"><svg><use href="#info"/></svg>しくみ</button>
+        <button id="save" class="outline"><svg><use href="#download"/></svg>SVG<span>を</span>保存</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="workspace">
+      <section class="writing" aria-label="手書きのプレビュー">
+        <div class="pad">
+          <div id="paper" class="squared" tabindex="0" aria-label="試し書きの用紙">
+            <div id="art"></div>
+            <p id="empty" hidden>ひらがなを入力してください</p>
+            <noscript>試し書きにはJavaScriptが必要です。</noscript>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button id="rewrite" class="primary"><svg><use href="#repeat"/></svg>書き直す</button>
+          <button id="play" class="outline"><svg><use href="#start"/></svg><span>書き順を再生</span></button>
+          <button id="grid-toggle" aria-pressed="true" title="方眼の表示を切り替える" aria-label="方眼を表示"><svg><use href="#grid"/></svg></button>
+          <div class="zoom" role="group" aria-label="文字サイズ">
+            <button id="smaller" aria-label="文字を小さく"><svg><use href="#minus"/></svg></button>
+            <output id="size" aria-label="文字サイズ"></output>
+            <button id="larger" aria-label="文字を大きく"><svg><use href="#plus"/></svg></button>
+          </div>
+        </div>
+        <div id="notice" role="status"></div>
+      </section>
+
+      <section class="controls" aria-label="入力と設定">
+        <div class="section-head">
+          <h2><svg><use href="#pen"/></svg><label for="text">試し書き</label></h2>
+          <button class="link" id="example"><svg><use href="#shuffle"/></svg>例文を変える</button>
+        </div>
+        <textarea rows="2" id="text" maxlength="150" placeholder="ここにひらがなを入力" spellcheck="false" autocomplete="off" aria-describedby="help warning">さらさらと、
+かぜがふく。</textarea>
+        <div class="hint">
+          <button id="all" class="link">ひらがな46字を試す</button>
+          <small id="help">濁点・半濁点も可</small>
+        </div>
+        <p id="warning" role="status"></p>
+        <hr>
+        <div class="section-head">
+          <h2><svg><use href="#tune"/></svg>筆跡の調整</h2>
+          <button class="link" id="defaults"><svg><use href="#reset"/></svg>リセット</button>
+        </div>
+        <div class="setting">
+          <label for="care">丁寧さ</label><output for="care"></output>
+          <input type="range" id="care" min="0" max="100" value="56">
+          <small>くずす</small><small>整える</small>
+        </div>
+        <div class="setting">
+          <label for="pressure">筆圧</label><output for="pressure"></output>
+          <input type="range" id="pressure" min="0" max="100" value="40">
+          <small>弱い</small><small>強い</small>
+        </div>
+        <div class="setting">
+          <label for="variation">揺れの強さ</label><output for="variation"></output>
+          <input type="range" id="variation" min="0" max="100" value="72">
+          <small>一定</small><small>大きい</small>
+        </div>
+        <div class="inks" role="group" aria-labelledby="ink-label">
+          <span id="ink-label">インク</span>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <a href="../">Japanese Font Golf</a>
+      <span>筆順データ　<a href="https://kanjivg.tagaini.net/">KanjiVG</a> © Ulrich Apel（改変） · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></span>
+    </footer>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog"><button aria-label="閉じる"><svg><use href="#close"/></svg></button></form>
+    <h2 id="guide-title">ゆらぎかなのしくみ</h2>
+    <div id="compare" aria-label="同じ「あ」を4回書いた例"></div>
+    <p>ひらがな46字、全104画の筆の軌跡を、点と点の差分で記録しました。軌跡の圧縮データは合計2,362バイトです。一画ずつ、線の反りや傾き、筆の入りと抜きを少しずつ変えて、輪郭を描きます。</p>
+    <p>同じ字を続けて入力してみてください。「書き直す」で全体の筆跡が変わります。「揺れの強さ」を0にすると、同じ字は同じ形になります。</p>
+    <p>「書き順を再生」では、今の文字を一画ずつたどります。「SVGを保存」では、方眼を除いた筆跡を透明な背景で保存できます。入力した文章はブラウザ内で処理します。</p>
+    <p class="source">筆順と線のデータは <a href="https://github.com/KanjiVG/kanjivg/releases/tag/r20250816">KanjiVG r20250816</a> © Ulrich Apel をもとに、座標を丸めて圧縮し、字形の変化と筆圧を加えています。改変データと保存した字形は <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> で利用できます。</p>
+  </dialog>
+</body>
+</html>
