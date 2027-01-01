@@ -39,10 +39,16 @@ for asset in "${assets[@]}"; do
   test -s "$RUNNER_TEMP/leaderboard/$asset"
 done
 
-# Publish the trusted demo separately from the offline font scorer.
+# Keep the original three-tool comparison and its relative asset URLs.
 demo="$RUNNER_TEMP/leaderboard/handwriting"
 mkdir -p "$demo"
-for asset in index.html style.css app.js pen.js strokes.js hand.js model.js endings.js motion.js kanji.js kanji-model.js kanji.bin; do
+cp handwriting/index.html "$demo/compare.html"
+for asset in style.css app.js pen.js strokes.js hand.js model.js endings.js motion.js kanji.js kanji-model.js kanji.bin; do
   test -s "handwriting/$asset"
   cp "handwriting/$asset" "$demo/"
 done
+
+# Build the same self-contained page as the downloadable writing lab.
+node --test handwriting/*.test.mjs handwriting/lab/*.test.mjs
+python3 -I handwriting/lab/offline.py "$demo/index.html"
+test -s "$demo/index.html"

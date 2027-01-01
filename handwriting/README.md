@@ -1,6 +1,10 @@
 # ゆらぎかな
 
-[試し書きする](https://kantoyamamoto.github.io/japanese-font-golf/handwriting/) ・ [硬筆・毛筆・速書きを比較する](https://kantoyamamoto.github.io/japanese-font-golf/handwriting/#compare-all)
+[最新版で試し書きする](https://kantoyamamoto.github.io/japanese-font-golf/handwriting/) ・ [最新版の使い方と検証結果](lab/)
+
+## 旧版で3種類の書き方を比較する
+
+以下は[硬筆・毛筆・速書きを並べて表示できる旧版](https://kantoyamamoto.github.io/japanese-font-golf/handwriting/compare.html#compare-all)の説明です。
 
 漢字6,421字とひらがな、カタカナ、英数字を試せます。用紙の上で書き方を切り替えると、同じ文章・同じ揺れのもとで筆づかいを見比べられます。
 

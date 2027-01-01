@@ -468,6 +468,14 @@ function listen() {
 
 async function start() {
   const data = $('#bank');
+  // Existing bookmarks opened the three-tool view at this fragment.
+  if (data && location.protocol!=='file:') {
+    const openComparison = () => {
+      if (location.hash==='#compare-all') location.replace('./compare.html#compare-all');
+    };
+    if (location.hash==='#compare-all') return openComparison();
+    window.addEventListener('hashchange',openComparison);
+  }
   if (data) installKanji(Uint8Array.from(atob(data.textContent),c=>c.charCodeAt(0)).buffer);
   else {
     const response = await fetch('../kanji.bin');
